@@ -1123,17 +1123,19 @@ function renderStatsDashboard() {
 
                 <!-- БАННЕР КАСТИ ЖУРНАЛІВ -->
                 <div class="magazines-info-banner">
-                    <span style="font-size: 2rem;">📰</span>
-                    <div style="flex-grow:1;">
-                        <strong style="font-size:1.05rem; display:block; margin-bottom:3px;">
-                            Каста «Журнали та періодичні видання» (${magazineBooks.length} випусків)
+                    <span class="magazines-banner-icon" aria-hidden="true">📰</span>
+                    <div class="magazines-banner-body">
+                        <strong style="font-size:1.05rem; display:block; margin-bottom:4px;">
+                            ${isEn ? `Periodicals &amp; Magazines (${magazineBooks.length} issues)` : `Каста «Журнали та періодичні видання» (${magazineBooks.length} випусків)`}
                         </strong>
                         <span>
-                            «64-Шахматное обозрение», «Шахматы в СССР», «Шахматы» (Рига), інформатори та альманахи винесені в окрему касту і не змагаються з персональними авторами книг.
+                            ${isEn
+                                ? '«64 Chess Review», «Chess in USSR», «Chess» (Riga), informators, and almanacs are grouped in their own collection and do not compete in individual author rankings.'
+                                : '«64-Шахматное обозрение», «Шахматы в СССР», «Шахматы» (Рига), інформатори та альманахи винесені в окрему касту і не змагаються з персональними авторами книг.'}
                         </span>
                     </div>
-                    <button class="collection-back-btn" style="white-space:nowrap; flex-shrink:0;" onclick="openTopic('magazines')">
-                        Відкрити журнали →
+                    <button type="button" class="collection-back-btn magazines-banner-btn" onclick="openTopic('magazines')">
+                        ${isEn ? 'Open magazines →' : 'Відкрити журнали →'}
                     </button>
                 </div>
             </div>

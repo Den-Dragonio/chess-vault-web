@@ -1900,11 +1900,30 @@ html.dark .nav-menu>.dropdown {
     border: 1px dashed rgba(0, 0, 0, 0.15);
     border-radius: 16px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 14px;
     font-size: 0.92rem;
     color: #555;
     line-height: 1.45;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.magazines-banner-icon {
+    font-size: 2rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.magazines-banner-body {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.magazines-banner-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 /* DARK MODE FOR STATS */
@@ -2454,6 +2473,30 @@ html.dark .books-table thead th.is-sorted .th-sort-arrow {
 }
 
 @media (max-width: 768px) {
+    .magazines-info-banner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 16px;
+    }
+
+    .magazines-banner-body {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .magazines-banner-btn {
+        width: 100%;
+        white-space: normal;
+        text-align: center;
+        justify-content: center;
+    }
+
+    .pages-dist-header {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
     .format-bubbles-group {
         width: 100%;
         justify-content: flex-start;
@@ -2461,5 +2504,11 @@ html.dark .books-table thead th.is-sorted .th-sort-arrow {
 
     .sort-controls .format-bubble {
         flex: 1 1 auto;
+    }
+}
+
+@media (max-width: 550px) {
+    .top-authors-grid {
+        grid-template-columns: 1fr;
     }
 }
