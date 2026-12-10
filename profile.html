@@ -17,12 +17,13 @@
     <meta name="apple-mobile-web-app-title" content="Chess Vault">
     <meta name="theme-color" content="#ffffff">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="book-modal.css?v=8">
+    <link rel="stylesheet" href="book-modal.css?v=9">
     <link rel="stylesheet" href="playlists.css?v=6">
+    <link rel="stylesheet" href="authors-profile.css?v=1">
     <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
     <script src="dark-mode-init.js"></script>
     <script src="analytics.js?v=1"></script>
-    <script src="i18n.js?v=10"></script>
+    <script src="i18n.js?v=12"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -1439,11 +1440,13 @@
     </div>
 
     <script src="page_counts.js?v=7"></script>
-    <script src="descriptions.js?v=7"></script>
+    <script src="descriptions.js?v=8"></script>
+    <script src="authors-data.js?v=1"></script>
+    <script src="authors-profile.js?v=1"></script>
     <script src="books-cache.js?v=9"></script>
-    <script src="reading-progress.js?v=1"></script>
-    <script src="playlists.js?v=6"></script>
-    <script src="book-modal.js?v=16"></script>
+    <script src="reading-progress.js?v=2"></script>
+    <script src="playlists.js?v=7"></script>
+    <script src="book-modal.js?v=17"></script>
     <script>
         // Ініціалізація плейлистів миттєво
         if (typeof plRenderProfileSection === 'function') {
@@ -1772,10 +1775,12 @@
             if (!user) { window.location.href = 'index.html'; return; }
 
             // Завантаження збережених налаштувань теми та мови з Firestore
+            let preloadedPrefsData = null;
             try {
                 const prefSnap = await db.collection('user_preferences').doc(user.uid).get();
                 if (prefSnap.exists) {
                     const prefs = prefSnap.data();
+                    preloadedPrefsData = prefs;
                     if (prefs.theme) {
                         if (window.applyThemeFromCloud) {
                             window.applyThemeFromCloud(prefs.theme, prefs.updatedAt);
@@ -1850,7 +1855,7 @@
             // Плейлисти
             if (typeof plRenderProfileSection === 'function') {
                 try {
-                    plRenderProfileSection(user);
+                    plRenderProfileSection(user, preloadedPrefsData);
                 } catch (e) {
                     console.warn('Playlists load error:', e);
                 }
@@ -1971,8 +1976,12 @@
 
                 cachedUniqueList = Array.from(uniqueMap.values());
                 // Автоматична синхронізація 3-го закріпленого системного плейлиста "Завантажені"
+                // Після завершення початкової хмарної синхронізації плейлистів
+                if (typeof window.plSyncFromFirestore === 'function') {
+                    await window.plSyncFromFirestore(user.uid, preloadedPrefsData);
+                }
                 if (typeof window.plSyncDownloadsFromList === 'function') {
-                    window.plSyncDownloadsFromList(cachedUniqueList);
+                    await window.plSyncDownloadsFromList(cachedUniqueList);
                 }
             } catch (e) {
                 console.warn('Could not load user downloads history:', e);

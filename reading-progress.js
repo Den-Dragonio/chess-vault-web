@@ -155,7 +155,6 @@
                 const snap = await firestore
                     .collection('user_reading').doc(uid)
                     .collection('books')
-                    .orderBy('updatedAt', 'desc')
                     .get();
 
                 if (!snap.empty) {
@@ -193,6 +192,22 @@
                     saveLocal(uid, finalList);
                     window.dispatchEvent(new CustomEvent('chessVaultReadingProgressUpdated'));
                     return finalList;
+                } else {
+                    // If cloud is empty yet local desktop has reading progress, sync local progress up
+                    const localList = loadLocal(uid);
+                    if (localList.length > 0) {
+                        for (const item of localList.slice(0, 30)) {
+                            try {
+                                await firestore
+                                    .collection('user_reading').doc(uid)
+                                    .collection('books').doc(safeId(item.id))
+                                    .set({
+                                        ...item,
+                                        serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                                    }, { merge: true });
+                            } catch (_) {}
+                        }
+                    }
                 }
             } catch (err) {
                 console.warn('[ReadingProgress] Sync from Firestore error:', err.message || err);

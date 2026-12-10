@@ -1,0 +1,749 @@
+/* ========================================================
+   CHESS VAULT — POPULAR AUTHOR PROFILE MODAL & CARD BADGES
+   Matches World Champions modal styling using native <dialog>
+   ======================================================== */
+
+dialog.author-profile-dialog {
+    border: none;
+    padding: 0;
+    margin: auto;
+    max-width: min(880px, 94vw);
+    width: 100%;
+    max-height: 90vh;
+    background: transparent;
+    color: #111827;
+    overflow: visible;
+    border-radius: 28px;
+    outline: none;
+}
+
+dialog.author-profile-dialog:focus,
+dialog.author-profile-dialog:focus-visible {
+    outline: none;
+}
+
+dialog.author-profile-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    animation: apmFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+dialog.author-profile-dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog.author-profile-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(8, 10, 18, 0.62);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+@keyframes apmFadeIn {
+    from { opacity: 0; transform: scale(0.96) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.apm-card {
+    position: relative;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(36px);
+    -webkit-backdrop-filter: blur(36px);
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.34);
+    padding: 40px 44px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    scrollbar-width: thin;
+}
+
+.apm-close-btn {
+    position: sticky;
+    top: 0;
+    align-self: flex-end;
+    margin-bottom: -44px;
+    z-index: 10;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.08);
+    color: #333;
+    font-size: 1.15rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.apm-close-btn:hover {
+    background: #111827;
+    color: #ffffff;
+    transform: rotate(90deg);
+}
+
+.apm-hero {
+    display: flex;
+    gap: 28px;
+    align-items: center;
+}
+
+.apm-portrait-wrap {
+    width: 175px;
+    height: 230px;
+    flex-shrink: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(145deg, #1b2234, #0f1320);
+    border: 2px solid rgba(212, 175, 55, 0.35);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.apm-portrait-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+}
+
+.apm-portrait-monogram {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #facc15;
+    background: radial-gradient(circle at top, rgba(212, 175, 55, 0.24), transparent 70%),
+                linear-gradient(145deg, #1a2033, #0e111b);
+    text-align: center;
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.apm-monogram-crown {
+    font-size: 1.9rem;
+    line-height: 1;
+    filter: drop-shadow(0 2px 8px rgba(212, 175, 55, 0.45));
+}
+
+.apm-monogram-initials {
+    font-size: 2.6rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #f8fafc;
+}
+
+.apm-monogram-sub {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: rgba(250, 204, 21, 0.85);
+}
+
+.apm-hero-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.apm-badges-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.apm-title-badge {
+    background: rgba(212, 175, 55, 0.18);
+    color: #8a6200;
+    padding: 5px 13px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.apm-country-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.06);
+    color: #1f2937;
+    padding: 5px 12px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.apm-flag-img {
+    width: 20px;
+    height: 14px;
+    object-fit: cover;
+    border-radius: 2px;
+    display: inline-block;
+}
+
+.apm-name {
+    margin: 0;
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    line-height: 1.15;
+    color: #0f172a;
+}
+
+.apm-meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.apm-years-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 5px 14px;
+    border-radius: 10px;
+    font-size: 0.94rem;
+    color: #1f2937;
+}
+
+.apm-topics-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(59, 130, 246, 0.1);
+    color: #1d4ed8;
+    padding: 5px 12px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.apm-counts-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 2px;
+}
+
+.apm-count-pill {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(0, 0, 0, 0.07);
+    border-radius: 12px;
+    padding: 8px 15px;
+    font-size: 0.92rem;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.apm-count-pill strong {
+    font-size: 1.12rem;
+    color: #15803d;
+}
+
+.apm-count-pill .apm-elo-val {
+    color: #c2410c;
+}
+
+.apm-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.apm-section-title {
+    margin: 0;
+    font-size: 1.25rem;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.apm-bio-text {
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.68;
+    color: #1e293b;
+    white-space: pre-line;
+}
+
+.apm-facts-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.apm-facts-list li {
+    position: relative;
+    padding-left: 26px;
+    font-size: 0.98rem;
+    line-height: 1.55;
+    color: #1e293b;
+}
+
+.apm-facts-list li::before {
+    content: "⚡";
+    position: absolute;
+    left: 0;
+    top: 1px;
+}
+
+.apm-facts-list li:nth-child(even)::before {
+    content: "💡";
+}
+
+/* Books Frame inside Author Page */
+.apm-books-frame {
+    background: rgba(248, 250, 252, 0.78);
+    border: 1px solid rgba(0, 0, 0, 0.07);
+    border-radius: 22px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.apm-books-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.apm-books-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.apm-books-title {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.apm-books-total-pill {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #475569;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 4px 11px;
+    border-radius: 20px;
+}
+
+.apm-show-table-btn {
+    min-block-size: 36px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.16);
+    background: #111827;
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.apm-show-table-btn:hover {
+    background: #000000;
+    transform: translateY(-1px);
+}
+
+.apm-books-list {
+    max-height: 290px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+    overscroll-behavior: contain;
+}
+
+.apm-book-btn {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    background: rgba(255, 255, 255, 0.86);
+    color: #0f172a;
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    font-family: inherit;
+}
+
+.apm-book-btn:hover {
+    transform: translateX(3px);
+    border-color: rgba(212, 175, 55, 0.55);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+}
+
+.apm-book-icon {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.apm-book-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.apm-book-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.apm-book-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+.apm-book-fmt {
+    padding: 1px 7px;
+    border-radius: 6px;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    background: rgba(15, 23, 42, 0.08);
+    color: #1e293b;
+}
+
+.apm-book-arrow {
+    font-size: 1.25rem;
+    opacity: 0.5;
+    flex-shrink: 0;
+}
+
+/* Author Card & Toolbar enhancements in collections.js */
+.authors-filter-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.authors-filter-pill {
+    min-block-size: 34px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: rgba(255, 255, 255, 0.72);
+    color: #334155;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.authors-filter-pill:hover {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.authors-filter-pill.active {
+    background: #111827;
+    color: #ffffff;
+    border-color: #111827;
+}
+
+.author-card.is-popular {
+    border-color: rgba(212, 175, 55, 0.42);
+}
+
+.author-card-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 3px;
+}
+
+.author-profile-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, 0.18);
+    color: #8a6200;
+}
+
+.collection-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.collection-author-profile-btn {
+    min-block-size: 38px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    background: rgba(212, 175, 55, 0.16);
+    color: #7c5800;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.collection-author-profile-btn:hover {
+    background: #d4af37;
+    color: #0f172a;
+    transform: translateY(-1px);
+}
+
+/* Clickable author trigger inside Book Detail Modal */
+.bd-author-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    margin: -3px 0;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    background: rgba(212, 175, 55, 0.12);
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.bd-author-link-btn:hover {
+    background: rgba(212, 175, 55, 0.28);
+    border-color: #d4af37;
+    transform: translateY(-1px);
+}
+
+/* Focus visibility */
+.apm-close-btn:focus-visible,
+.apm-book-btn:focus-visible,
+.apm-show-table-btn:focus-visible,
+.authors-filter-pill:focus-visible,
+.collection-author-profile-btn:focus-visible,
+.bd-author-link-btn:focus-visible {
+    outline: 2px solid #d4af37;
+    outline-offset: 2px;
+}
+
+/* Dark Theme */
+html.dark .apm-card {
+    background: rgba(16, 18, 28, 0.96);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f1f5f9;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+}
+
+html.dark .apm-close-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+}
+
+html.dark .apm-close-btn:hover {
+    background: #d4af37;
+    color: #0f172a;
+}
+
+html.dark .apm-title-badge {
+    background: rgba(212, 175, 55, 0.22);
+    color: #fbbf24;
+}
+
+html.dark .apm-country-badge,
+html.dark .apm-years-pill {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+}
+
+html.dark .apm-topics-pill {
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+}
+
+html.dark .apm-name,
+html.dark .apm-section-title,
+html.dark .apm-books-title {
+    color: #ffffff;
+}
+
+html.dark .apm-bio-text,
+html.dark .apm-facts-list li {
+    color: #cbd5e1;
+}
+
+html.dark .apm-count-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+html.dark .apm-count-pill strong {
+    color: #4ade80;
+}
+
+html.dark .apm-count-pill .apm-elo-val {
+    color: #fbbf24;
+}
+
+html.dark .apm-books-frame {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark .apm-books-total-pill {
+    background: rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+html.dark .apm-show-table-btn {
+    background: #d4af37;
+    color: #0f172a;
+    border-color: #d4af37;
+}
+
+html.dark .apm-show-table-btn:hover {
+    background: #facc15;
+}
+
+html.dark .apm-book-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #f1f5f9;
+}
+
+html.dark .apm-book-btn:hover {
+    background: rgba(212, 175, 55, 0.12);
+    border-color: rgba(212, 175, 55, 0.45);
+}
+
+html.dark .apm-book-title {
+    color: #f8fafc;
+}
+
+html.dark .apm-book-meta {
+    color: #94a3b8;
+}
+
+html.dark .apm-book-fmt {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+}
+
+html.dark .authors-filter-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+}
+
+html.dark .authors-filter-pill:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+html.dark .authors-filter-pill.active {
+    background: #d4af37;
+    color: #0f172a;
+    border-color: #d4af37;
+}
+
+html.dark .author-profile-tag {
+    background: rgba(212, 175, 55, 0.2);
+    color: #fbbf24;
+}
+
+html.dark .collection-author-profile-btn {
+    background: rgba(212, 175, 55, 0.16);
+    border-color: rgba(212, 175, 55, 0.45);
+    color: #fbbf24;
+}
+
+html.dark .collection-author-profile-btn:hover {
+    background: #d4af37;
+    color: #0f172a;
+}
+
+html.dark .bd-author-link-btn {
+    background: rgba(212, 175, 55, 0.14);
+    border-color: rgba(212, 175, 55, 0.42);
+    color: #fde68a;
+}
+
+@media (max-width: 720px) {
+    .apm-card {
+        padding: 24px 18px;
+        gap: 18px;
+    }
+
+    .apm-hero {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 16px;
+    }
+
+    .apm-portrait-wrap {
+        width: 145px;
+        height: 190px;
+    }
+
+    .apm-badges-row,
+    .apm-meta-line,
+    .apm-counts-summary {
+        justify-content: center;
+    }
+
+    .apm-books-frame {
+        padding: 16px 14px;
+    }
+}

@@ -636,6 +636,14 @@ auth.onAuthStateChanged(async user => {
             console.warn('Could not load user preferences:', err);
         }
 
+        // Синхронізуємо прогрес читання та плейлисти з Firestore у фоні
+        if (window.ReadingProgress && typeof window.ReadingProgress.syncFromFirestore === 'function') {
+            window.ReadingProgress.syncFromFirestore(user.uid).catch(() => {});
+        }
+        if (typeof window.plInitForUser === 'function') {
+            window.plInitForUser(user);
+        }
+
         // Оновлення мітки активності (heartbeat)
         try {
             const now = Date.now();

@@ -79,12 +79,24 @@ const CHESS_TOPICS = [
 // --- 2. СТАН КОЛЕКЦІЙ ---
 const collectionsState = {
     allBooks: [],
-    currentView: 'all',     // 'all' | 'topics' | 'authors'
+    currentView: 'all',     // 'all' | 'topics' | 'authors' | 'stats'
     activeTopicId: null,    // null або ID топіку
     activeAuthor: null,     // null або ім'я автора
     selectedLetter: 'ALL',  // 'ALL' або літера кирилиці
-    authorFilterQuery: ''
+    authorFilterQuery: '',
+    authorsMode: 'all'      // 'all' | 'popular' (автори з >= 2 книг)
 };
+
+function bookMatchesAuthor(book, targetAuthor) {
+    if (!book || !targetAuthor) return false;
+    const clean = book.cleanAuthor || '';
+    if (clean === targetAuthor) return true;
+    if (clean.includes(',')) {
+        const parts = clean.split(',').map(p => p.trim());
+        if (parts.includes(targetAuthor)) return true;
+    }
+    return false;
+}
 
 // --- 3. КЛАСИФІКАЦІЯ КНИГ ---
 function normalizeTextForMatch(str) {
@@ -162,27 +174,54 @@ const CHESS_AUTHOR_CANONICAL_MAP = {
     'алексей суэтин': 'Суэтин Алексей',
     'алексей суэтин': 'Суэтин Алексей',
     'алехин': 'Алехин Александр',
+    'алёхин': 'Алехин Александр',
     'алеехин': 'Алехин Александр',
+    'александр алехин': 'Алехин Александр',
+    'александр алёхин': 'Алехин Александр',
+    'авербах': 'Авербах Юрий',
+    'авербах ю.л.': 'Авербах Юрий',
+    'юрий авербах': 'Авербах Юрий',
+    'yuri averbakh': 'Авербах Юрий',
+    'averbakh': 'Авербах Юрий',
     'ананд': 'Ананд Вишванатан',
     'лилиенталь': 'Лилиенталь Андре',
     'андре лилиенталь': 'Лилиенталь Андре',
-    'багиров': 'Багиров В.К.',
+    'архангельский': 'Архангельский Борис',
+    'архангельский': 'Архангельский Борис',
+    'арчаков': 'Арчаков Владимир',
+    'асриян': 'Асриян Валерий',
+    'алаторцев': 'Алаторцев Владимир',
+    'багиров': 'Багиров Владимир',
+    'баранюк': 'Баранюк А.П.',
+    'барский': 'Барский Владимир',
+    'батуринский': 'Батуринский Виктор',
+    'бейлин': 'Бейлин Михаил',
     'белавенец': 'Белавенец Сергей',
     'мастер сергей белавенец': 'Белавенец Сергей',
     'мастер сергей белавенец': 'Белавенец Сергей',
     'белявский': 'Белявский Александр',
     'белявский': 'Белявский Александр',
+    'блох': 'Блох Максим',
+    'богданович': 'Богданович Григорий',
+    'боголюбов': 'Боголюбов Ефим',
     'болеславский': 'Болеславский Исаак',
     'болеславский': 'Болеславский Исаак',
     'бологан': 'Бологан Виорел',
     'бондаревский': 'Бондаревский Игорь',
     'бондаревский': 'Бондаревский Игорь',
+    'бондаренко': 'Бондаренко Филипп',
     'ботвинник': 'Ботвинник Михаил',
+    'ботвинника': 'Ботвинник Михаил',
+    'ботвинник м.м.': 'Ботвинник Михаил',
     'бронштейн': 'Бронштейн Давид',
     'бронштейн': 'Бронштейн Давид',
+    'быкова': 'Быкова Елизавета',
     'вайнштейн': 'Вайнштейн Борис',
     'вайнштейн': 'Вайнштейн Борис',
     'вайштейн': 'Вайнштейн Борис',
+    'васильев': 'Васильев Виктор',
+    'верховский': 'Верховский Леонид',
+    'владимиров': 'Владимиров Яков',
     'панов': 'Панов Василий',
     'василий панов': 'Панов Василий',
     'василий панов': 'Панов Василий',
@@ -193,61 +232,120 @@ const CHESS_AUTHOR_CANONICAL_MAP = {
     'волчок': 'Волчок Александр',
     'воронков': 'Воронков Сергей',
     'рагозин': 'Рагозин Вячеслав',
+    'рагозина': 'Рагозин Вячеслав',
     'вячеслав рагозин': 'Рагозин Вячеслав',
     'геллер': 'Геллер Ефим',
+    'гербстман': 'Гербстман Александр',
     'гик': 'Гик Евгений',
+    'гипслис': 'Гипслис Айвар',
     'глазков': 'Глазков Игорь',
     'глигорич': 'Глигорич Светозар',
     'голенищев': 'Голенищев Виктор',
+    'горенштейн': 'Горенштейн Рафаил',
     'горт': 'Горт Властимил',
     'греков': 'Греков Николай',
     'грин': 'Грин Александр',
     'григорьев': 'Григорьев Николай',
     'гришин': 'Гришин В.Г.',
+    'гуде': 'Гуде Антонио',
+    'gude': 'Гуде Антонио',
     'гукеш': 'Гукеш Доммараджу',
+    'гуляев': 'Гуляев Александр',
     'гуфельд': 'Гуфельд Эдуард',
     'эдуард гуфельд': 'Гуфельд Эдуард',
+    'давыдюк': 'Давыдюк Валерий',
     'дамский': 'Дамский Яков',
     'дамский': 'Дамский Яков',
     'дворецкий': 'Дворецкий Марк',
     'дворецкий': 'Дворецкий Марк',
+    'mark dvoretsky': 'Дворецкий Марк',
+    'dvoretsky': 'Дворецкий Марк',
     'дин': 'Дин Лижэнь',
+    'длуголенский': 'Длуголенский Яков',
+    'добринецкий': 'Добринецкий Павел',
+    'дорфман': 'Дорфман Иосиф',
     'дреев': 'Дреев Алексей',
+    'дуз': 'Дуз-Хотимирский Федор',
+    'дуз-хотимирский': 'Дуз-Хотимирский Федор',
     'журавлев': 'Журавлев Николай',
     'журавлёв': 'Журавлев Николай',
     'зак': 'Зак Владимир',
     'иващенко': 'Иващенко Сергей',
+    'ильин': 'Ильин-Женевский Александр',
+    'ильин-женевский': 'Ильин-Женевский Александр',
     'калинин': 'Калинин Александр',
     'калиниченко': 'Калиниченко Николай',
+    'кан': 'Кан Илья',
     'капабланка': 'Капабланка Хосе Рауль',
     'карлсен': 'Карлсен Магнус',
     'карпов': 'Карпов Анатолий',
     'касимджанов': 'Касимджанов Рустам',
     'каспаров': 'Каспаров Гарри',
+    'каспарян': 'Каспарян Генрих',
+    'ghenrikh kasparyan': 'Каспарян Генрих',
+    'kasparyan': 'Каспарян Генрих',
     'керес': 'Керес Пауль',
+    'кин': 'Кин Реймонд',
+    'кириллов': 'Кириллов Валентин',
     'кобленц': 'Кобленц Александр',
+    'комляков': 'Комляков Виктор',
+    'кондратьев': 'Кондратьев Павел',
+    'кондратьев п.е.': 'Кондратьев Павел',
+    'конотоп': 'Конотоп Виктор',
+    'корольков': 'Корольков Владимир',
     'косиков': 'Косиков Алексей',
+    'костенюк': 'Костенюк Александра',
+    'александра костенюк': 'Костенюк Александра',
     'костров': 'Костров Всеволод',
+    'костьев': 'Костьев Александр',
+    'котов': 'Котов Александр',
+    'кофман': 'Кофман Рафаэль',
+    'кузнецов': 'Кузнецов Александр',
     'корчной': 'Корчной Виктор',
     'корчной': 'Корчной Виктор',
     'крамник': 'Крамник Владимир',
+    'крогиус': 'Крогиус Николай',
+    'лазарев': 'Лазарев Ефим',
     'ласкер': 'Ласкер Эмануил',
+    'левенфиш': 'Левенфиш Григорий',
+    'лепешкин': 'Лепешкин Владимир',
+    'лепёшкин': 'Лепешкин Владимир',
+    'лепешкин в.ф.': 'Лепешкин Владимир',
+    'линдер': 'Линдер Исаак',
     'лисицын': 'Лисицын Георгий',
     'лутиков': 'Лутиков Анатолий',
     'майзелис': 'Майзелис Илья',
     'майзелис': 'Майзелис Илья',
+    'малчев': 'Малчев Андрей',
     'мароци': 'Мароци Гёза',
     'мацукевич': 'Мацукевич Александр',
+    'меднис': 'Меднис Эдмар',
+    'михальчишин': 'Михальчишин Адриан',
+    'морозевич': 'Морозевич Александр',
     'морфи': 'Морфи Пол',
     'пол морфи': 'Морфи Пол',
+    'мурахвери': 'Мурахвери Виктор',
+    'мусин': 'Мусин Игорь',
+    'мюллер': 'Мюллер Карстен',
+    'karsten muller': 'Мюллер Карстен',
+    'надареишвили': 'Надареишвили Гиа',
+    'нанн': 'Нанн Джон',
+    'john nunn': 'Нанн Джон',
     'нейштадт': 'Нейштадт Яков',
     'нейштадт': 'Нейштадт Яков',
     'нежметдинов': 'Нежметдинов Рашид',
     'рашид нежметдинов': 'Нежметдинов Рашид',
+    'ненароков': 'Ненароков Владимир',
+    'несис': 'Несис Геннадий',
     'нимцович': 'Нимцович Арон',
     'одесский': 'Одесский Илья',
     'одесский': 'Одесский Илья',
+    'пак': 'Пак Владимир',
+    'панченко': 'Панченко Александр',
     'петросян': 'Петросян Тигран',
+    'петрушина': 'Петрушина Надежда',
+    'плисецкий': 'Плисецкий Дмитрий',
+    'подгаец': 'Подгаец Михаил',
     'пожарский': 'Пожарский Виктор',
     'пожарский': 'Пожарский Виктор',
     'полугаевский': 'Полугаевский Лев',
@@ -257,7 +355,13 @@ const CHESS_AUTHOR_CANONICAL_MAP = {
     'пономарев': 'Пономарев Руслан',
     'пономарёв': 'Пономарев Руслан',
     'пономарьов': 'Пономарев Руслан',
+    'попандопуло': 'Попандопуло Анатолий',
+    'портиш': 'Портиш Лайош',
     'рабинович': 'Рабинович Илья',
+    'раецкий': 'Раецкий Александр',
+    'разуваев': 'Разуваев Юрий',
+    'ройзман': 'Ройзман Абрам',
+    'романов': 'Романов Исаак',
     'романовский': 'Романовский Петр',
     'романовский': 'Романовский Петр',
     'петр романовский': 'Романовский Петр',
@@ -268,9 +372,13 @@ const CHESS_AUTHOR_CANONICAL_MAP = {
     'рублевский': 'Рублевский Сергей',
     'рублевский': 'Рублевский Сергей',
     'свешников': 'Свешников Евгений',
+    'сейраван': 'Сейраван Яссер',
     'семен фурман': 'Фурман Семен',
     'фурман': 'Фурман Семен',
+    'силман': 'Силман Джереми',
+    'jeremy silman': 'Силман Джереми',
     'славин': 'Славин И.Л.',
+    'слуцкий': 'Слуцкий Леонид',
     'смирин': 'Смирин Илья',
     'смыслов': 'Смыслов Василий',
     'сокольский': 'Сокольский Алексей',
@@ -279,38 +387,65 @@ const CHESS_AUTHOR_CANONICAL_MAP = {
     'спасский': 'Спасский Борис',
     'стейниц': 'Стейниц Вильгельм',
     'стейниц': 'Стейниц Вильгельм',
+    'стецко': 'Стецко Олег',
+    'сухин': 'Сухин Игорь',
     'тайманов': 'Тайманов Марк',
     'тайманов': 'Тайманов Марк',
     'таль': 'Таль Михаил',
     'михаил таль': 'Таль Михаил',
     'тарраш': 'Тарраш Зигберт',
+    'тартаковер': 'Тартаковер Савелий',
+    'толуш': 'Толуш Александр',
     'топалов': 'Топалов Веселин',
+    'торан': 'Торан Роман',
+    'torán': 'Торан Роман',
+    'троицкий': 'Троицкий Алексей',
+    'туров': 'Туров Борис',
+    'ульянов': 'Ульянов Олег',
+    'умнов': 'Умнов Евгений',
+    'федоров': 'Федоров Владислав',
+    'фёдоров': 'Федоров Владислав',
     'фишер': 'Фишер Роберт (Бобби)',
+    'фишера': 'Фишер Роберт (Бобби)',
+    'фишера бобби': 'Фишер Роберт (Бобби)',
     'бобби фишер': 'Фишер Роберт (Бобби)',
     'флор': 'Флор Сало',
     'гроссмейстер флор': 'Флор Сало',
     'гроссмейстер флор': 'Флор Сало',
+    'хайтун': 'Хайтун Йожеф',
     'халифман': 'Халифман Александр',
+    'хануков': 'Хануков Борис',
     'хенкин': 'Хенкин Виктор',
     'холмов': 'Холмов Ратмир',
     'ратмир холмов': 'Холмов Ратмир',
     'чарушин': 'Чарушин Виктор',
+    'четверик': 'Четверик Максим',
+    'чепижный': 'Чепижный Виктор',
+    'чепижный': 'Чепижный Виктор',
     'чехов': 'Чехов Валерий',
     'чеховер': 'Чеховер Виталий',
     'чигорин': 'Чигорин Михаил',
     'михаил чигорин': 'Чигорин Михаил',
-    'шашин': 'Шашин Борис',
+    'шабуров': 'Шабуров Юрий',
+    'шаркози': 'Шаркози Балаж',
     'шацкий': 'Шацкий Роман',
     'шацкий': 'Шацкий Роман',
+    'шашин': 'Шашин Борис',
+    'шерешевский': 'Шерешевский Михаил',
+    'm.i. shereshevsky': 'Шерешевский Михаил',
+    'shereshevsky': 'Шерешевский Михаил',
     'шипов': 'Шипов Сергей',
     'шлехтер': 'Шлехтер Карл',
     'карл шлехтер': 'Шлехтер Карл',
+    'шпильман': 'Шпильман Рудольф',
+    'шумилин': 'Шумилин Николай',
     'эйве': 'Эйве Макс',
     'эйве': 'Эйве Макс',
     'макс эйве': 'Эйве Макс',
     'макс эйве': 'Эйве Макс',
     'эстрин': 'Эстрин Яков',
-    'юдович': 'Юдович Михаил'
+    'юдович': 'Юдович Михаил',
+    'янса': 'Янса Властимил'
 };
 
 function getBookAuthorClean(book) {
@@ -349,11 +484,13 @@ function getBookAuthorClean(book) {
     const lowAuth = author.toLowerCase();
     if (lowAuth.includes('словарь') || lowAuth.includes('энциклопедия') || lowAuth.includes('словник') || lowAuth.includes('енциклопедія')) return 'Энциклопедии и словари';
     if (lowAuth.includes('правила') || lowAuth.includes('кодекс')) return 'Правила и кодексы';
+    if (lowAuth.includes('три матча ботвинник')) return 'Ботвинник Михаил';
     if (lowAuth.includes('турнир') || lowAuth.includes('турнір') || lowAuth.includes('матч века') || lowAuth.includes('межзональн') || lowAuth.includes('олимпиад')) return 'Турниры и матчи';
-    if (/^шахматн(ая|ое|ый|ые|ы)\b/i.test(author) && !author.toLowerCase().includes('информатор')) return 'Збірники та інші';
-    if (/^программа подготовки/i.test(author) || /^указатель/i.test(author) || /^21 критическ/i.test(author)) return 'Збірники та інші';
-    if (/^часть \d+/i.test(author)) return 'Дворецкий Марк';
+    if (/^шахмат(ы|н(ая|ое|ый|ые))(?:\s|--|$)/i.test(author) && !author.toLowerCase().includes('информатор')) return 'Збірники та інші';
+    if (/^программа подготовки/i.test(author) || /^указатель/i.test(author) || /^21 критическ/i.test(author) || /^шахматы за(?:\s|$)/i.test(author) || /^шахматный ежегодник/i.test(author) || /^авро(?:\s|$)/i.test(author) || /^матч(?:\s|$)/i.test(author)) return 'Збірники та інші';
+    if (/^часть \d+/i.test(author) || /^искусство анализа/i.test(author) || /^швм(?:\s|-|$)/i.test(author) || /^школа будущих чемпионов/i.test(author)) return 'Дворецкий Марк';
     if (/^шахматное наследие а\.?с\.?\s*лутикова/i.test(author)) return 'Лутиков Анатолий';
+    if (rawId.includes('матч-реванш ботвинник')) return 'Ботвинник Михаил';
 
     // 5. Очищення років та додаткових позначок (',1987', ' (1987)', ' (ВШМ) (1979)')
     author = author.replace(/\s*\([^)]*\d{4}[^)]*\)/g, '');
@@ -512,23 +649,38 @@ function updateViewDisplay() {
             if (sortControls) sortControls.style.display = 'none';
         } else {
             // Показати книги обраного автора
-            const count = collectionsState.allBooks.filter(b => b.cleanAuthor === activeAuthor).length;
+            const prof = (typeof window !== 'undefined' && typeof window.resolveAuthorProfile === 'function')
+                ? window.resolveAuthorProfile(activeAuthor)
+                : null;
+            const matchingBooks = (prof && typeof window.getBooksForAuthor === 'function')
+                ? window.getBooksForAuthor(prof.id)
+                : collectionsState.allBooks.filter(b => bookMatchesAuthor(b, activeAuthor));
+            const count = matchingBooks.length;
             const backText = isEn ? '← All authors' : '← Всі автори';
+            const profBtnText = (window.i18n && window.i18n.t('author_profile_btn') !== 'author_profile_btn')
+                ? window.i18n.t('author_profile_btn')
+                : (isEn ? '📖 Author page' : '📖 Сторінка автора');
+            const profDisplayName = prof
+                ? ((isEn ? prof.name_en : prof.name_uk) || activeAuthor)
+                : activeAuthor;
             if (topicsWrap) topicsWrap.style.display = 'none';
             if (authorsWrap) authorsWrap.style.display = 'none';
             if (activeHeader) {
                 activeHeader.style.display = 'flex';
                 activeHeader.innerHTML = `
                     <div class="collection-header-info">
-                        <span class="collection-header-icon">👤</span>
+                        <span class="collection-header-icon">${prof && prof.flag ? prof.flag : '👤'}</span>
                         <h2 class="collection-header-title">
-                            ${escapeHtml(activeAuthor)}
+                            ${escapeHtml(profDisplayName)}
                             <span class="collection-header-badge">${count} ${booksWord}</span>
                         </h2>
                     </div>
-                    <button class="collection-back-btn" onclick="backToAuthors()">
-                        ${backText}
-                    </button>
+                    <div class="collection-header-actions">
+                        ${prof ? `<button type="button" class="collection-profile-btn" onclick="openAuthorProfileModal('${escapeHtmlAttr(prof.id)}')">${profBtnText}</button>` : ''}
+                        <button type="button" class="collection-back-btn" onclick="backToAuthors()">
+                            ${backText}
+                        </button>
+                    </div>
                 `;
             }
             if (booksListBlock) booksListBlock.style.display = 'flex';
@@ -587,11 +739,13 @@ function renderTopicsGrid() {
 function renderAuthorsGrid() {
     const authorsGrid = document.getElementById('collections-authors-grid');
     const alphabetBar = document.getElementById('authors-alphabet-bar');
+    const modeBar = document.getElementById('authors-mode-bar');
     if (!authorsGrid) return;
 
     const isEn = window.i18n && window.i18n.currentLang === 'en';
     const booksWord = isEn ? 'books' : 'книг';
     const allLabel = isEn ? 'All' : 'Всі';
+    const popularDb = (typeof window !== 'undefined' && window.CHESS_AUTHORS_DATA) ? window.CHESS_AUTHORS_DATA : {};
 
     // Групуємо книги за автором
     const authorCounts = {};
@@ -600,7 +754,38 @@ function renderAuthorsGrid() {
         authorCounts[a] = (authorCounts[a] || 0) + 1;
     });
 
-    let authorsList = Object.keys(authorCounts).sort((a, b) => a.localeCompare(b, 'uk'));
+    // Формуємо єдиний список авторів, включаючи коректну кількість книг для популярних авторів (з урахуванням співавторства)
+    const popularNames = Object.keys(popularDb);
+    const popularCount = popularNames.length;
+    const allNamesSet = new Set(Object.keys(authorCounts));
+    popularNames.forEach(name => allNamesSet.add(name));
+
+    // Рендер перемикача «Всі автори / З профілем (2+ книг)»
+    if (modeBar) {
+        const allTabText = (window.i18n && window.i18n.t('author_filter_all') !== 'author_filter_all')
+            ? window.i18n.t('author_filter_all')
+            : (isEn ? 'All authors' : 'Всі автори');
+        const popTabText = (window.i18n && window.i18n.t('author_filter_popular') !== 'author_filter_popular')
+            ? window.i18n.t('author_filter_popular')
+            : (isEn ? 'With author page (2+ books)' : 'Популярні (2+ книги)');
+        modeBar.innerHTML = `
+            <button type="button" class="authors-mode-btn ${collectionsState.authorsMode === 'all' ? 'active' : ''}" onclick="setAuthorsMode('all')">
+                <span>👥</span>
+                <span>${escapeHtml(allTabText)}</span>
+                <span class="authors-mode-count">${allNamesSet.size}</span>
+            </button>
+            <button type="button" class="authors-mode-btn ${collectionsState.authorsMode === 'popular' ? 'active' : ''}" onclick="setAuthorsMode('popular')">
+                <span>⭐</span>
+                <span>${escapeHtml(popTabText)}</span>
+                <span class="authors-mode-count">${popularCount}</span>
+            </button>
+        `;
+    }
+
+    let authorsList = (collectionsState.authorsMode === 'popular'
+        ? [...popularNames]
+        : Array.from(allNamesSet)
+    ).sort((a, b) => a.localeCompare(b, 'uk'));
 
     // Рендер алфавітної панелі
     if (alphabetBar) {
@@ -609,7 +794,7 @@ function renderAuthorsGrid() {
             const isActive = (letter === allLabel && collectionsState.selectedLetter === 'ALL') || (letter === collectionsState.selectedLetter);
             const hasAuthors = letter === allLabel || authorsList.some(a => a.toUpperCase().startsWith(letter));
             return `
-                <button class="alpha-btn ${isActive ? 'active' : ''} ${!hasAuthors ? 'disabled' : ''}" 
+                <button type="button" class="alpha-btn ${isActive ? 'active' : ''} ${!hasAuthors ? 'disabled' : ''}" 
                         onclick="filterAuthorsLetter('${letter === allLabel ? 'ALL' : letter}')">
                     ${letter}
                 </button>
@@ -623,7 +808,11 @@ function renderAuthorsGrid() {
     }
     if (collectionsState.authorFilterQuery.trim() !== '') {
         const q = collectionsState.authorFilterQuery.toLowerCase();
-        authorsList = authorsList.filter(a => a.toLowerCase().includes(q));
+        authorsList = authorsList.filter(a => {
+            if (a.toLowerCase().includes(q)) return true;
+            const prof = popularDb[a];
+            return prof && ((prof.name_en || '').toLowerCase().includes(q) || (prof.name_uk || '').toLowerCase().includes(q));
+        });
     }
 
     if (authorsList.length === 0) {
@@ -631,17 +820,37 @@ function renderAuthorsGrid() {
         return;
     }
 
+    const profileBadgeText = (window.i18n && window.i18n.t('author_profile_badge') !== 'author_profile_badge')
+        ? window.i18n.t('author_profile_badge')
+        : (isEn ? 'Profile' : 'Профіль');
+
     authorsGrid.innerHTML = authorsList.map(author => {
-        const count = authorCounts[author];
-        const initials = author.split(' ').map(part => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+        const prof = popularDb[author] || null;
+        const displayName = prof ? ((isEn ? prof.name_en : prof.name_uk) || author) : author;
+        const count = (prof && typeof window !== 'undefined' && typeof window.getBooksForAuthor === 'function')
+            ? (window.getBooksForAuthor(prof.id).length || prof.booksCount || authorCounts[author] || 0)
+            : (authorCounts[author] || 0);
+        const initials = displayName.split(' ').map(part => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+        const avatarHtml = (prof && prof.portrait)
+            ? `<div class="author-avatar has-photo"><img src="${escapeHtmlAttr(prof.portrait)}" alt="" loading="lazy" onerror="this.remove(); this.parentNode.textContent='${escapeHtmlAttr(initials || '♟')}'"></div>`
+            : `<div class="author-avatar">${initials || '♟'}</div>`;
+        const metaChips = prof
+            ? `<span class="author-popular-pill">${prof.flag ? `${prof.flag} ` : '⭐ '}${escapeHtml(profileBadgeText)}${prof.peakElo ? ` · ${prof.peakElo}` : ''}</span>`
+            : '';
+
         return `
-            <div class="author-card" onclick="openAuthor('${escapeHtmlAttr(author)}')">
-                <div class="author-avatar">${initials || '♟'}</div>
-                <div class="author-info">
-                    <h4 class="author-name" title="${escapeHtmlAttr(author)}">${escapeHtml(author)}</h4>
-                    <span class="author-count">${count} ${booksWord}</span>
-                </div>
-            </div>
+            <article class="author-card${prof ? ' author-card-popular' : ''}">
+                <button type="button" class="author-card-btn" onclick="openAuthorOrProfile('${escapeHtmlAttr(author)}')">
+                    ${avatarHtml}
+                    <div class="author-info">
+                        <span class="author-name" title="${escapeHtmlAttr(displayName)}">${escapeHtml(displayName)}</span>
+                        <div class="author-sub-row">
+                            <span class="author-count">${count} ${booksWord}</span>
+                            ${metaChips}
+                        </div>
+                    </div>
+                </button>
+            </article>
         `;
     }).join('');
 }
@@ -894,7 +1103,7 @@ function renderStatsDashboard() {
                         const rank = idx + 1;
                         const medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : `#${rank}`));
                         return `
-                            <div class="top-author-card" onclick="openAuthor('${escapeHtmlAttr(a.name)}')">
+                            <div class="top-author-card" onclick="openAuthorOrProfile('${escapeHtmlAttr(a.name)}')">
                                 <div class="top-author-rank">${medal}</div>
                                 <div class="top-author-info">
                                     <div class="top-author-name" title="${escapeHtmlAttr(a.name)}">${escapeHtml(a.name)}</div>
@@ -948,6 +1157,22 @@ function backToTopics() {
     updateViewDisplay();
 }
 
+function openAuthorOrProfile(authorName) {
+    if (typeof window !== 'undefined' && typeof window.resolveAuthorProfile === 'function' && typeof window.openAuthorProfileModal === 'function') {
+        const prof = window.resolveAuthorProfile(authorName);
+        if (prof) {
+            window.openAuthorProfileModal(prof);
+            return;
+        }
+    }
+    openAuthor(authorName);
+}
+
+function setAuthorsMode(mode) {
+    collectionsState.authorsMode = mode === 'popular' ? 'popular' : 'all';
+    renderAuthorsGrid();
+}
+
 function openAuthor(authorName) {
     collectionsState.currentView = 'authors';
     collectionsState.activeAuthor = authorName;
@@ -977,7 +1202,15 @@ function renderFilteredBooks() {
     if (collectionsState.currentView === 'topics' && collectionsState.activeTopicId) {
         list = list.filter(b => b.topicId === collectionsState.activeTopicId);
     } else if (collectionsState.currentView === 'authors' && collectionsState.activeAuthor) {
-        list = list.filter(b => b.cleanAuthor === collectionsState.activeAuthor);
+        const prof = (typeof window !== 'undefined' && typeof window.resolveAuthorProfile === 'function')
+            ? window.resolveAuthorProfile(collectionsState.activeAuthor)
+            : null;
+        if (prof && typeof window.getBooksForAuthor === 'function') {
+            const matchedSet = new Set(window.getBooksForAuthor(prof.id).map(b => b.id));
+            list = list.filter(b => matchedSet.has(b.id) || bookMatchesAuthor(b, collectionsState.activeAuthor));
+        } else {
+            list = list.filter(b => bookMatchesAuthor(b, collectionsState.activeAuthor));
+        }
     }
 
     // Фільтрація за обраним типом файлу (PDF / DJVU / DOC)
@@ -1051,6 +1284,8 @@ if (typeof window !== 'undefined') {
     window.openTopic = openTopic;
     window.backToTopics = backToTopics;
     window.openAuthor = openAuthor;
+    window.openAuthorOrProfile = openAuthorOrProfile;
+    window.setAuthorsMode = setAuthorsMode;
     window.backToAuthors = backToAuthors;
     window.filterAuthorsLetter = filterAuthorsLetter;
     window.renderFilteredBooks = renderFilteredBooks;

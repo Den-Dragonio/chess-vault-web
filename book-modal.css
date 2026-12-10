@@ -804,3 +804,52 @@ html.dark .bd-cover-placeholder { background: linear-gradient(145deg, #0a0a18 0%
     box-shadow: 0 4px 12px rgba(243, 156, 18, 0.4);
 }
 
+.bd-author-link-btn {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: rgba(212, 175, 55, 0.45);
+    text-underline-offset: 4px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.bd-author-link-btn:hover {
+    color: #b58900;
+    text-decoration-color: #d4af37;
+}
+
+html.dark .bd-author-link-btn:hover {
+    color: #f6e27a;
+}
+
+.bd-author-link-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-decoration: none;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #8a6400;
+}
+
+html.dark .bd-author-link-pill {
+    background: rgba(212, 175, 55, 0.18);
+    border-color: rgba(212, 175, 55, 0.42);
+    color: #f6e27a;
+}
+

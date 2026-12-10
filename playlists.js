@@ -22,6 +22,118 @@ let _plCurrentUid = null;
 let _plUserPlaylists = [];
 let _plActiveModalPlaylistId = null;
 let _plModalIsEditing = false;
+const _plSyncPromiseByUid = {};
+const _plCloudSyncedUids = new Set();
+const _plRealtimeUnsubByUid = {};
+
+// Helper to normalize a book identifier for deduplication across local/cloud merge
+function plNormalizeBookId(b) {
+    if (!b) return '';
+    return String(b.id || b.title || '').normalize('NFC').trim().toLowerCase();
+}
+
+function plNormalizePlaylistEntry(pl) {
+    if (!pl || typeof pl !== 'object') return null;
+    if (pl.id === 'watch-later' || pl.id === 'read-later') {
+        return {
+            ...pl,
+            id: 'read-later',
+            icon: '📖',
+            name_uk: 'Читати потім',
+            name_en: 'Read Later',
+            isDefault: true,
+            name: plIsEn() ? 'Read Later' : 'Читати потім',
+            books: Array.isArray(pl.books) ? pl.books : []
+        };
+    }
+    if (pl.id === 'favorites') {
+        return {
+            ...pl,
+            icon: '⭐',
+            name_uk: 'Улюблені',
+            name_en: 'Favorites',
+            isDefault: true,
+            name: plIsEn() ? 'Favorites' : 'Улюблені',
+            books: Array.isArray(pl.books) ? pl.books : []
+        };
+    }
+    if (pl.id === 'downloads') {
+        const books = Array.isArray(pl.books) ? pl.books : [];
+        return {
+            ...pl,
+            id: 'downloads',
+            icon: '📥',
+            name_uk: 'Завантажені',
+            name_en: 'Downloaded',
+            isDefault: true,
+            isSystemOnly: true,
+            name: plIsEn() ? 'Downloaded' : 'Завантажені',
+            books,
+            downloadCount: Math.max(books.length, pl.downloadCount || 0)
+        };
+    }
+    return {
+        ...pl,
+        books: Array.isArray(pl.books) ? pl.books : []
+    };
+}
+
+function plMetaStorageKey(uid) {
+    return 'chess_vault_playlists_meta_' + (uid || 'guest');
+}
+
+function plLoadMeta(uid) {
+    try {
+        const raw = localStorage.getItem(plMetaStorageKey(uid));
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+                return {
+                    deletedPlaylistIds: Array.isArray(parsed.deletedPlaylistIds) ? parsed.deletedPlaylistIds : [],
+                    deletedBooks: (parsed.deletedBooks && typeof parsed.deletedBooks === 'object') ? parsed.deletedBooks : {}
+                };
+            }
+        }
+    } catch (_) {}
+    return { deletedPlaylistIds: [], deletedBooks: {} };
+}
+
+function plSaveMeta(uid, meta) {
+    try {
+        localStorage.setItem(plMetaStorageKey(uid), JSON.stringify(meta));
+    } catch (_) {}
+}
+
+function plRecordDeletedBook(uid, playlistId, normBookId) {
+    if (!uid || !playlistId || !normBookId) return;
+    const meta = plLoadMeta(uid);
+    const list = Array.isArray(meta.deletedBooks[playlistId]) ? meta.deletedBooks[playlistId] : [];
+    if (!list.includes(normBookId)) {
+        list.push(normBookId);
+        if (list.length > 120) list.shift();
+        meta.deletedBooks[playlistId] = list;
+        plSaveMeta(uid, meta);
+    }
+}
+
+function plClearDeletedBook(uid, playlistId, normBookId) {
+    if (!uid || !playlistId || !normBookId) return;
+    const meta = plLoadMeta(uid);
+    if (Array.isArray(meta.deletedBooks[playlistId])) {
+        meta.deletedBooks[playlistId] = meta.deletedBooks[playlistId].filter(id => id !== normBookId);
+        plSaveMeta(uid, meta);
+    }
+}
+
+function plRecordDeletedPlaylist(uid, playlistId) {
+    if (!uid || !playlistId) return;
+    const meta = plLoadMeta(uid);
+    if (!meta.deletedPlaylistIds.includes(playlistId)) {
+        meta.deletedPlaylistIds.push(playlistId);
+        if (meta.deletedPlaylistIds.length > 60) meta.deletedPlaylistIds.shift();
+        plSaveMeta(uid, meta);
+    }
+}
 
 // Helper to sort pinned playlists (1. favorites, 2. read-later, 3. downloads, then custom)
 function plSortPlaylists(list) {
@@ -77,39 +189,7 @@ function plLoadFromLocalStorage(uid) {
         if (raw) {
             let parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length > 0) {
-                parsed = parsed.map(p => {
-                    if (p.id === 'watch-later' || p.id === 'read-later') {
-                        return {
-                            ...p,
-                            id: 'read-later',
-                            icon: '📖',
-                            name_uk: 'Читати потім',
-                            name_en: 'Read Later',
-                            name: plIsEn() ? 'Read Later' : 'Читати потім'
-                        };
-                    }
-                    if (p.id === 'favorites') {
-                        return {
-                            ...p,
-                            icon: '⭐',
-                            name_uk: 'Улюблені',
-                            name_en: 'Favorites',
-                            name: plIsEn() ? 'Favorites' : 'Улюблені'
-                        };
-                    }
-                    if (p.id === 'downloads') {
-                        return {
-                            ...p,
-                            icon: '📥',
-                            name_uk: 'Завантажені',
-                            name_en: 'Downloaded',
-                            isDefault: true,
-                            isSystemOnly: true,
-                            name: plIsEn() ? 'Downloaded' : 'Завантажені'
-                        };
-                    }
-                    return p;
-                });
+                parsed = parsed.map(plNormalizePlaylistEntry).filter(Boolean);
                 for (const def of PL_DEFAULT_CONFIG) {
                     if (!parsed.some(p => p.id === def.id)) {
                         parsed.push(JSON.parse(JSON.stringify(def)));
@@ -128,11 +208,158 @@ function plSaveToLocalStorage(uid, playlists) {
     } catch (_) {}
 }
 
-function plWithTimeout(promise, ms = 7000) {
+function plWithTimeout(promise, ms = 15000) {
     return Promise.race([
         promise,
         new Promise((_, reject) => setTimeout(() => reject(new Error('Firestore timeout')), ms))
     ]);
+}
+
+function plMergePlaylists(localList, cloudList, tombstones) {
+    const delPlSet = new Set(Array.isArray(tombstones && tombstones.deletedPlaylistIds) ? tombstones.deletedPlaylistIds : []);
+    const delBooksObj = (tombstones && tombstones.deletedBooks) || {};
+
+    const normLocal = (localList || []).map(plNormalizePlaylistEntry).filter(Boolean);
+    const normCloud = (cloudList || []).map(plNormalizePlaylistEntry).filter(Boolean);
+
+    const localMap = new Map(normLocal.map(p => [p.id, p]));
+    const cloudMap = new Map(normCloud.map(p => [p.id, p]));
+    const allIds = [];
+
+    for (const def of PL_DEFAULT_CONFIG) allIds.push(def.id);
+    for (const p of normCloud) if (!allIds.includes(p.id)) allIds.push(p.id);
+    for (const p of normLocal) if (!allIds.includes(p.id)) allIds.push(p.id);
+
+    const merged = [];
+    for (const id of allIds) {
+        const isDef = PL_DEFAULT_CONFIG.some(d => d.id === id);
+        if (!isDef && delPlSet.has(id)) continue;
+
+        const cPl = cloudMap.get(id);
+        const lPl = localMap.get(id);
+        const delBookSet = new Set(Array.isArray(delBooksObj[id]) ? delBooksObj[id] : []);
+
+        const booksMap = new Map();
+        const ingestBook = (b) => {
+            const key = plNormalizeBookId(b);
+            if (!key || delBookSet.has(key)) return;
+            const prev = booksMap.get(key);
+            if (!prev || (Number(b.addedAt) || 0) > (Number(prev.addedAt) || 0)) {
+                booksMap.set(key, b);
+            }
+        };
+
+        if (cPl && Array.isArray(cPl.books)) cPl.books.forEach(ingestBook);
+        if (lPl && Array.isArray(lPl.books)) lPl.books.forEach(ingestBook);
+
+        const mergedBooks = Array.from(booksMap.values())
+            .sort((a, b) => (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0));
+
+        const base = cPl && lPl
+            ? ((Number(lPl.updatedAt) || 0) > (Number(cPl.updatedAt) || 0) ? lPl : cPl)
+            : (cPl || lPl || PL_DEFAULT_CONFIG.find(d => d.id === id));
+
+        const item = plNormalizePlaylistEntry({
+            ...base,
+            id,
+            books: mergedBooks
+        });
+        if (id === 'downloads') {
+            item.downloadCount = Math.max(
+                mergedBooks.length,
+                (cPl && cPl.downloadCount) || 0,
+                (lPl && lPl.downloadCount) || 0
+            );
+        }
+        merged.push(item);
+    }
+
+    plSortPlaylists(merged);
+
+    // Check whether cloud lacks any playlists, books, or deletions that merged has
+    let needsCloudPush = false;
+    if (normCloud.length === 0) {
+        needsCloudPush = merged.some(p => !p.isDefault || (p.books && p.books.length > 0));
+    } else if (merged.length !== normCloud.length) {
+        needsCloudPush = true;
+    } else {
+        for (const mPl of merged) {
+            const cPl = cloudMap.get(mPl.id);
+            if (!cPl) { needsCloudPush = true; break; }
+            if ((mPl.name_uk || mPl.name) !== (cPl.name_uk || cPl.name)) { needsCloudPush = true; break; }
+            const cIds = new Set((cPl.books || []).map(plNormalizeBookId));
+            const mIds = (mPl.books || []).map(plNormalizeBookId);
+            if (mIds.length !== cIds.size || mIds.some(bid => !cIds.has(bid))) {
+                needsCloudPush = true;
+                break;
+            }
+        }
+    }
+
+    return { merged, needsCloudPush };
+}
+
+function plApplyCloudSnapshotData(uid, data) {
+    if (!uid || !data) return false;
+    const localMeta = plLoadMeta(uid);
+    const cloudMeta = (data.playlistsTombstones && typeof data.playlistsTombstones === 'object')
+        ? data.playlistsTombstones
+        : {};
+
+    const combinedDeletedPlaylists = Array.from(new Set([
+        ...(localMeta.deletedPlaylistIds || []),
+        ...(Array.isArray(cloudMeta.deletedPlaylistIds) ? cloudMeta.deletedPlaylistIds : [])
+    ]));
+    const combinedDeletedBooks = { ...(cloudMeta.deletedBooks || {}) };
+    for (const [plId, list] of Object.entries(localMeta.deletedBooks || {})) {
+        const existing = Array.isArray(combinedDeletedBooks[plId]) ? combinedDeletedBooks[plId] : [];
+        combinedDeletedBooks[plId] = Array.from(new Set([...existing, ...(Array.isArray(list) ? list : [])]));
+    }
+    const tombstones = {
+        deletedPlaylistIds: combinedDeletedPlaylists,
+        deletedBooks: combinedDeletedBooks
+    };
+    plSaveMeta(uid, tombstones);
+
+    const localList = plLoadFromLocalStorage(uid);
+    const cloudList = Array.isArray(data.playlists) ? data.playlists : [];
+    const { merged, needsCloudPush } = plMergePlaylists(localList, cloudList, tombstones);
+
+    _plUserPlaylists = merged;
+    _plCurrentUid = uid;
+    _plCloudSyncedUids.add(uid);
+    plSaveToLocalStorage(uid, _plUserPlaylists);
+
+    if (document.getElementById('playlists-section')) {
+        plRenderProfileHTML();
+    }
+    if (_plActiveModalPlaylistId) {
+        const activePl = _plUserPlaylists.find(p => p.id === _plActiveModalPlaylistId);
+        if (activePl) plRenderPlaylistModalContent(activePl);
+    }
+    return needsCloudPush;
+}
+
+function plAttachRealtimeListener(uid) {
+    const firestore = plGetDb();
+    if (!firestore || !uid || uid === 'guest') return;
+    if (_plRealtimeUnsubByUid[uid]) return;
+
+    try {
+        const docRef = firestore.collection('user_preferences').doc(uid);
+        _plRealtimeUnsubByUid[uid] = docRef.onSnapshot((snap) => {
+            if (!snap || !snap.exists) return;
+            const u = plGetUser();
+            if (!u || u.uid !== uid) return;
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            const data = snap.data();
+            if (data && Array.isArray(data.playlists)) {
+                plApplyCloudSnapshotData(uid, data);
+            }
+        }, (err) => {
+            console.warn('[Playlists] Realtime listener error:', err && err.message ? err.message : err);
+        });
+    } catch (_) {}
 }
 
 // =============================================
@@ -140,108 +367,132 @@ function plWithTimeout(promise, ms = 7000) {
 // =============================================
 function plInitForUser(user) {
     const uid = user ? user.uid : 'guest';
-    _plCurrentUid = uid;
-    _plUserPlaylists = plLoadFromLocalStorage(uid);
+    const isSameUser = _plCurrentUid === uid && Array.isArray(_plUserPlaylists) && _plUserPlaylists.length > 0;
 
-    for (const def of PL_DEFAULT_CONFIG) {
-        if (!_plUserPlaylists.some(p => p.id === def.id)) {
-            _plUserPlaylists.push(JSON.parse(JSON.stringify(def)));
+    if (!isSameUser) {
+        _plCurrentUid = uid;
+        _plUserPlaylists = plLoadFromLocalStorage(uid);
+        for (const def of PL_DEFAULT_CONFIG) {
+            if (!_plUserPlaylists.some(p => p.id === def.id)) {
+                _plUserPlaylists.push(JSON.parse(JSON.stringify(def)));
+            }
         }
+        plSortPlaylists(_plUserPlaylists);
     }
 
-    plSortPlaylists(_plUserPlaylists);
-
     if (user && user.uid) {
-        plSyncFromFirestore(user.uid).catch(() => {});
+        plAttachRealtimeListener(user.uid);
+        if (!_plCloudSyncedUids.has(user.uid)) {
+            plSyncFromFirestore(user.uid).catch(() => {});
+        }
     }
 }
 
-async function plSyncFromFirestore(uid) {
+async function plSyncFromFirestore(uid, preloadedData = null) {
     const firestore = plGetDb();
     if (!firestore || !uid || uid === 'guest') return;
 
-    try {
-        const docRef = firestore.collection('user_preferences').doc(uid);
-        const snap = await plWithTimeout(docRef.get(), 7000);
-
-        if (snap && snap.exists) {
-            const data = snap.data();
-            if (data && Array.isArray(data.playlists) && data.playlists.length > 0) {
-                _plUserPlaylists = data.playlists.map(p => {
-                    if (p.id === 'watch-later' || p.id === 'read-later') {
-                        return { ...p, id: 'read-later', icon: '📖', name_uk: 'Читати потім', name_en: 'Read Later' };
-                    }
-                    if (p.id === 'downloads') {
-                        const localDl = _plUserPlaylists.find(x => x.id === 'downloads');
-                        const localBooks = (localDl && localDl.books) || [];
-                        const cloudBooks = p.books || [];
-                        return {
-                            ...p,
-                            id: 'downloads',
-                            icon: '📥',
-                            name_uk: 'Завантажені',
-                            name_en: 'Downloaded',
-                            isDefault: true,
-                            isSystemOnly: true,
-                            books: cloudBooks.length >= localBooks.length ? cloudBooks : localBooks,
-                            downloadCount: Math.max(cloudBooks.length, localBooks.length, p.downloadCount || 0)
-                        };
-                    }
-                    return p;
-                });
-                for (const def of PL_DEFAULT_CONFIG) {
-                    if (!_plUserPlaylists.some(p => p.id === def.id)) {
-                        _plUserPlaylists.push(JSON.parse(JSON.stringify(def)));
-                    }
-                }
-                plSortPlaylists(_plUserPlaylists);
-                plSaveToLocalStorage(uid, _plUserPlaylists);
-                if (document.getElementById('playlists-section')) {
-                    plRenderProfileHTML();
-                }
-                return;
-            }
-        }
-        
-        // Safety guard: only push local to Firestore if local actually has added books or custom playlists!
-        // Never overwrite cloud with empty default playlists.
-        const hasCustomOrBooks = _plUserPlaylists.some(p => !p.isDefault || (p.books && p.books.length > 0));
-        if (hasCustomOrBooks) {
+    if (preloadedData && Array.isArray(preloadedData.playlists)) {
+        const needsPush = plApplyCloudSnapshotData(uid, preloadedData);
+        plAttachRealtimeListener(uid);
+        if (needsPush) {
             await plSyncToFirestore(uid);
         }
-    } catch (err) {
-        console.warn('[Playlists] Firestore sync warning:', err.message || err);
+        return _plUserPlaylists;
     }
+
+    if (_plSyncPromiseByUid[uid]) {
+        return _plSyncPromiseByUid[uid];
+    }
+
+    _plSyncPromiseByUid[uid] = (async () => {
+        try {
+            plAttachRealtimeListener(uid);
+            const docRef = firestore.collection('user_preferences').doc(uid);
+            let snap;
+            try {
+                snap = await plWithTimeout(docRef.get(), 15000);
+            } catch (firstErr) {
+                await new Promise(r => setTimeout(r, 1200));
+                snap = await plWithTimeout(docRef.get(), 15000);
+            }
+
+            if (snap && snap.exists) {
+                const data = snap.data() || {};
+                const needsPush = plApplyCloudSnapshotData(uid, data);
+                if (needsPush) {
+                    await plSyncToFirestore(uid);
+                }
+                return _plUserPlaylists;
+            }
+
+            _plCloudSyncedUids.add(uid);
+            // Safety guard: only push local to Firestore if local actually has added books or custom playlists
+            const hasCustomOrBooks = _plUserPlaylists.some(p => !p.isDefault || (p.books && p.books.length > 0));
+            if (hasCustomOrBooks) {
+                await plSyncToFirestore(uid);
+            }
+            return _plUserPlaylists;
+        } catch (err) {
+            console.warn('[Playlists] Firestore sync warning:', err && err.message ? err.message : err);
+            return _plUserPlaylists;
+        } finally {
+            delete _plSyncPromiseByUid[uid];
+        }
+    })();
+
+    return _plSyncPromiseByUid[uid];
 }
 
 async function plSyncToFirestore(uid) {
     const firestore = plGetDb();
-    if (!firestore || !uid || uid === 'guest') return;
+    if (!firestore || !uid || uid === 'guest') return false;
 
+    const meta = plLoadMeta(uid);
+    const cleanList = _plUserPlaylists.map(pl => ({
+        id: pl.id || 'pl_' + Date.now(),
+        icon: pl.icon || '📋',
+        name: pl.name || pl.name_uk || 'Плейлист',
+        name_uk: pl.name_uk || pl.name || 'Плейлист',
+        name_en: pl.name_en || pl.name || 'Playlist',
+        isDefault: !!pl.isDefault,
+        isSystemOnly: !!pl.isSystemOnly,
+        downloadCount: pl.id === 'downloads' ? Math.max((pl.books || []).length, pl.downloadCount || 0) : 0,
+        updatedAt: pl.updatedAt || Date.now(),
+        books: (pl.books || []).map(b => ({
+            id: b.id || '',
+            title: b.title || '',
+            author: b.author || '',
+            format: b.format || 'pdf',
+            sizeDisplay: b.sizeDisplay || '—',
+            url: b.url || '',
+            year: b.year || '---',
+            addedAt: b.addedAt || Date.now()
+        }))
+    }));
+
+    const payload = {
+        playlists: cleanList,
+        playlistsTombstones: {
+            deletedPlaylistIds: (meta.deletedPlaylistIds || []).slice(-60),
+            deletedBooks: meta.deletedBooks || {}
+        },
+        playlistsUpdatedAt: Date.now()
+    };
+
+    const docRef = firestore.collection('user_preferences').doc(uid);
     try {
-        const docRef = firestore.collection('user_preferences').doc(uid);
-        const cleanList = _plUserPlaylists.map(pl => ({
-            id: pl.id || 'pl_' + Date.now(),
-            icon: pl.icon || '📋',
-            name: pl.name || pl.name_uk || 'Плейлист',
-            name_uk: pl.name_uk || pl.name || 'Плейлист',
-            name_en: pl.name_en || pl.name || 'Playlist',
-            isDefault: !!pl.isDefault,
-            books: (pl.books || []).map(b => ({
-                id: b.id || '',
-                title: b.title || '',
-                author: b.author || '',
-                format: b.format || 'pdf',
-                sizeDisplay: b.sizeDisplay || '—',
-                url: b.url || '',
-                year: b.year || '---',
-                addedAt: b.addedAt || Date.now()
-            }))
-        }));
-
-        await plWithTimeout(docRef.set({ playlists: cleanList }, { merge: true }), 7000);
+        await plWithTimeout(docRef.set(payload, { merge: true }), 15000);
+        return true;
     } catch (err) {
-        console.warn('[Playlists] Firestore save error:', err.message || err);
+        try {
+            await new Promise(r => setTimeout(r, 1200));
+            await plWithTimeout(docRef.set(payload, { merge: true }), 15000);
+            return true;
+        } catch (retryErr) {
+            console.warn('[Playlists] Firestore save error:', retryErr && retryErr.message ? retryErr.message : retryErr);
+            return false;
+        }
     }
 }
 
@@ -286,6 +537,8 @@ async function plAddBookToPlaylist(playlistId, book) {
         year: book.year || '---',
         addedAt: Date.now()
     });
+    pl.updatedAt = Date.now();
+    plClearDeletedBook(u.uid, playlistId, bookId);
 
     plSaveToLocalStorage(u.uid, playlists);
     plSyncToFirestore(u.uid).catch(() => {});
@@ -297,8 +550,16 @@ async function plAddBookToPlaylist(playlistId, book) {
     return true;
 }
 
-function plSyncDownloadsFromList(booksList) {
+async function plSyncDownloadsFromList(booksList) {
     if (!Array.isArray(booksList)) return;
+    const u = plGetUser();
+    const uid = u ? u.uid : 'guest';
+
+    // Critical race guard: wait until initial cloud playlist fetch has completed before updating & writing
+    if (u && u.uid && !_plCloudSyncedUids.has(u.uid)) {
+        await plSyncFromFirestore(u.uid);
+    }
+
     const playlists = plGetPlaylists();
     let pl = playlists.find(p => p.id === 'downloads');
     if (!pl) {
@@ -317,15 +578,30 @@ function plSyncDownloadsFromList(booksList) {
         addedAt: item.lastDownloadedAt?.toMillis?.() || item.downloadedAt?.toMillis?.() || Date.now()
     })).filter(b => b.id);
 
-    const prevCount = (pl.books || []).length;
-    pl.books = mapped;
-    pl.downloadCount = mapped.length;
-    const changed = prevCount !== mapped.length || mapped.some((b, i) => (pl.books[i] && pl.books[i].id) !== b.id);
+    const existingMap = new Map((pl.books || []).map(b => [plNormalizeBookId(b), b]));
+    let addedNew = false;
+    for (const item of mapped) {
+        const k = plNormalizeBookId(item);
+        if (k && !existingMap.has(k)) {
+            existingMap.set(k, item);
+            addedNew = true;
+        }
+    }
 
-    const u = plGetUser();
-    const uid = u ? u.uid : 'guest';
+    const mergedDlBooks = Array.from(existingMap.values())
+        .sort((a, b) => (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0));
+    const nextCount = Math.max(mergedDlBooks.length, mapped.length, pl.downloadCount || 0);
+    const prevCount = pl.downloadCount || (pl.books || []).length;
+    const changed = addedNew || nextCount !== prevCount;
+
+    pl.books = mergedDlBooks;
+    pl.downloadCount = nextCount;
+    if (changed) pl.updatedAt = Date.now();
+
     plSaveToLocalStorage(uid, playlists);
-    if (changed && u) plSyncToFirestore(u.uid).catch(() => {});
+    if (changed && u && _plCloudSyncedUids.has(u.uid)) {
+        await plSyncToFirestore(u.uid).catch(() => {});
+    }
     if (document.getElementById('playlists-section')) {
         plRenderProfileHTML();
     }
@@ -338,10 +614,12 @@ async function plRemoveBookFromPlaylist(playlistId, bookId) {
     const pl = playlists.find(p => p.id === playlistId);
     if (!pl || !pl.books) return;
 
-    const bId = String(bookId).trim().toLowerCase();
-    pl.books = pl.books.filter(b => (b.id || b.title || '').trim().toLowerCase() !== bId);
+    const bId = String(bookId).normalize('NFC').trim().toLowerCase();
+    pl.books = pl.books.filter(b => plNormalizeBookId(b) !== bId);
+    pl.updatedAt = Date.now();
 
     const uid = u ? u.uid : 'guest';
+    plRecordDeletedBook(uid, playlistId, bId);
     plSaveToLocalStorage(uid, playlists);
     if (u) plSyncToFirestore(u.uid).catch(() => {});
 
@@ -369,6 +647,7 @@ async function plCreateCustomPlaylist(name, icon = '📋') {
         name_uk: trimmed,
         name_en: trimmed,
         isDefault: false,
+        updatedAt: Date.now(),
         books: []
     };
 
@@ -390,6 +669,7 @@ async function plRenamePlaylist(playlistId, newName) {
     pl.name = trimmed;
     pl.name_uk = trimmed;
     pl.name_en = trimmed;
+    pl.updatedAt = Date.now();
 
     const uid = u ? u.uid : 'guest';
     plSaveToLocalStorage(uid, playlists);
@@ -409,6 +689,7 @@ async function plDeletePlaylist(playlistId) {
 
     _plUserPlaylists = playlists.filter(p => p.id !== playlistId);
     const uid = u ? u.uid : 'guest';
+    plRecordDeletedPlaylist(uid, playlistId);
     plSaveToLocalStorage(uid, _plUserPlaylists);
     if (u) plSyncToFirestore(u.uid).catch(() => {});
 
@@ -433,9 +714,12 @@ function plPromptLogin() {
 // =============================================
 // BOOKSHELF UI RENDERING (PROFILE PAGE)
 // =============================================
-function plRenderProfileSection(optionalUser) {
+function plRenderProfileSection(optionalUser, preloadedPrefData = null) {
     const user = optionalUser || plGetUser();
     plInitForUser(user);
+    if (user && user.uid && preloadedPrefData) {
+        plSyncFromFirestore(user.uid, preloadedPrefData).catch(() => {});
+    }
     plRenderProfileHTML();
 }
 
@@ -1116,7 +1400,7 @@ if (typeof firebase !== 'undefined') {
     try {
         firebase.auth().onAuthStateChanged((user) => {
             const expectedUid = user ? user.uid : 'guest';
-            if (_plCurrentUid !== expectedUid) {
+            if (_plCurrentUid !== expectedUid || (user && user.uid && !_plCloudSyncedUids.has(user.uid))) {
                 plInitForUser(user);
                 if (document.getElementById('playlists-section')) {
                     plRenderProfileHTML();

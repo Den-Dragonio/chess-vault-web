@@ -152,6 +152,14 @@ function updateLibraryStats(books) {
 
 function applyUrlSearch() {
     const urlParams = new URLSearchParams(window.location.search);
+    const authorParam = urlParams.get('author');
+    if (authorParam) {
+        if (typeof openAuthorOrProfile === 'function') {
+            openAuthorOrProfile(authorParam);
+        } else if (typeof openAuthor === 'function') {
+            openAuthor(authorParam);
+        }
+    }
     const searchParam = urlParams.get('search');
     if (searchParam) {
         const searchInput = document.getElementById('lib-search-input');
@@ -546,6 +554,9 @@ document.addEventListener('keydown', (e) => {
 
         const champOverlay = document.getElementById('champion-modal-overlay');
         if (champOverlay && champOverlay.classList.contains('active')) return;
+
+        const authorDlg = document.getElementById('author-profile-modal');
+        if ((authorDlg && authorDlg.open) || (window._authorDialogDismissedAt && Date.now() - window._authorDialogDismissedAt < 500)) return;
 
         window.location.href = 'index.html';
     }

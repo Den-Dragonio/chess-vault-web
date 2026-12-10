@@ -171,9 +171,152 @@
     };
 
     const PIECE_SYMBOLS = {
-        p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚',
-        P: '♙', R: '♖', N: '♘', B: '♗', Q: '♕', K: '♔'
+        p: '♟\uFE0E', r: '♜\uFE0E', n: '♞\uFE0E', b: '♝\uFE0E', q: '♛\uFE0E', k: '♚\uFE0E',
+        P: '♙\uFE0E', R: '♖\uFE0E', N: '♘\uFE0E', B: '♗\uFE0E', Q: '♕\uFE0E', K: '♔\uFE0E'
     };
+
+    const PIECE_LABELS = {
+        P: 'Білий пішак', N: 'Білий кінь', B: 'Білий слон', R: 'Біла тура', Q: 'Білий ферзь', K: 'Білий король',
+        p: 'Чорний пішак', n: 'Чорний кінь', b: 'Чорний слон', r: 'Чорна тура', q: 'Чорний ферзь', k: 'Чорний король'
+    };
+
+    /**
+     * Injects a single hidden Staunton SVG <symbol> sprite once so both white and
+     * black pieces (especially black pawns on iPhone/iOS) render uniformly with solid fills.
+     */
+    function ensureChessPieceSprite() {
+        if (document.getElementById('cv-chess-sprite')) return;
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const sprite = document.createElementNS(svgNS, 'svg');
+        sprite.id = 'cv-chess-sprite';
+        sprite.setAttribute('aria-hidden', 'true');
+        sprite.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+        sprite.innerHTML = `
+            <defs>
+                <!-- WHITE PIECES: solid opaque #ffffff fill with crisp #1a1a20 strokes -->
+                <symbol id="cv-piece-P" viewBox="0 0 45 45">
+                    <path d="M22.5,9 C19.9,9 17.8,11.1 17.8,13.7 C17.8,15.3 18.6,16.7 19.8,17.5 C16.7,18.9 14.5,22.2 14.5,26 C14.5,28.1 15.4,30 16.9,31.3 L13.2,37.2 C12.9,37.7 13.3,38.5 14,38.5 L31,38.5 C31.7,38.5 32.1,37.7 31.8,37.2 L28.1,31.3 C29.6,30 30.5,28.1 30.5,26 C30.5,22.2 28.3,18.9 25.2,17.5 C26.4,16.7 27.2,15.3 27.2,13.7 C27.2,11.1 25.1,9 22.5,9 Z" fill="#ffffff" stroke="#18191f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M16.8,31.3 L28.2,31.3" stroke="#18191f" stroke-width="1.5" stroke-linecap="round"/>
+                    <rect x="11.5" y="37" width="22" height="3.2" rx="1.4" fill="#ffffff" stroke="#18191f" stroke-width="1.8"/>
+                </symbol>
+                <symbol id="cv-piece-R" viewBox="0 0 45 45">
+                    <g fill="#ffffff" stroke="#18191f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9,39 L36,39 L36,36 L9,36 Z"/>
+                        <path d="M12,36 L12,32 L33,32 L33,36 Z"/>
+                        <path d="M11,14 L11,9 L15,9 L15,11 L20,11 L20,9 L25,9 L25,11 L30,11 L30,9 L34,9 L34,14 Z"/>
+                        <path d="M34,14 L31,17 L14,17 L11,14"/>
+                        <path d="M31,17 L31,29.5 L14,29.5 L14,17"/>
+                        <path d="M31,29.5 L32.5,32 L12.5,32 L14,29.5"/>
+                    </g>
+                </symbol>
+                <symbol id="cv-piece-N" viewBox="0 0 45 45">
+                    <g fill="#ffffff" stroke="#18191f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22,10 C32.5,11 38.5,18 38,39 L15,39 C15,30 25,32.5 23,18"/>
+                        <path d="M24,18 C24.38,20.91 18.45,25.37 16,27 C13,29 13.18,31.34 11,31 C9.958,30.06 12.41,27.96 11,28 C10,28 11.19,29.23 10,30 C9,30 5.997,31 6,26 C6,24 12,14 12,14 C12,14 13.89,12.1 14,10.5 C13.27,9.506 13.5,8.5 13.5,7.5 C14.5,6.5 16.5,10 16.5,10 L18.5,10 C18.5,10 19.28,8.008 21,7 C22,7 22,10 22,10"/>
+                        <circle cx="15" cy="15.5" r="1.1" fill="#18191f" stroke="none"/>
+                        <path d="M9.5,25.5 A0.5,0.5 0 1 1 8.5,25.5 A0.5,0.5 0 1 1 9.5,25.5 Z" fill="#18191f" stroke="none"/>
+                        <rect x="11" y="36.5" width="24" height="3.2" rx="1.4"/>
+                    </g>
+                </symbol>
+                <symbol id="cv-piece-B" viewBox="0 0 45 45">
+                    <g fill="#ffffff" stroke="#18191f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9,36 C12.39,35.03 19.11,36.43 22.5,34 C25.89,36.43 32.61,35.03 36,36 C36,36 37.65,36.54 39,38 C38.32,38.97 37.35,38.99 36,38.5 C32.61,37.53 25.89,38.96 22.5,37.5 C19.11,38.96 12.39,37.53 9,38.5 C7.646,38.99 6.677,38.97 6,38 C7.354,36.06 9,36 9,36 Z"/>
+                        <path d="M15,32 C17.5,34.5 27.5,34.5 30,32 C30.5,30.5 30,30 30,30 C30,27.5 27.5,26 27.5,26 C33,24.5 33.5,14.5 22.5,10.5 C11.5,14.5 12,24.5 17.5,26 C17.5,26 15,27.5 15,30 C15,30 14.5,30.5 15,32 Z"/>
+                        <circle cx="22.5" cy="8" r="2.5"/>
+                        <path d="M17.5,26 L27.5,26 M15,30 L30,30 M22.5,15.5 L22.5,20.5 M20,18 L25,18" fill="none"/>
+                    </g>
+                </symbol>
+                <symbol id="cv-piece-Q" viewBox="0 0 45 45">
+                    <g fill="#ffffff" stroke="#18191f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9,26 C17.5,24.5 30,24.5 36,26 L38.5,13.5 L31,25 L30.7,10.9 L25.5,24.5 L22.5,10 L19.5,24.5 L14.3,10.9 L14,25 L6.5,13.5 Z"/>
+                        <path d="M9,26 C9,28 10.5,28 11.5,30 C12.5,31.5 12.5,31 12,33.5 C10.5,34.5 10.5,36 10.5,36 C9,37.5 11,38.5 11,38.5 C17.5,39.5 27.5,39.5 34,38.5 C34,38.5 35.5,37.5 34,36 C34,36 34.5,34.5 33,33.5 C32.5,31 32.5,31.5 33.5,30 C34.5,28 36,28 36,26 C27.5,24.5 17.5,24.5 9,26 Z"/>
+                        <path d="M11.5,30 C15,29 30,29 33.5,30 M12,33.5 C18,32.5 27,32.5 33,33.5" fill="none"/>
+                        <circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/>
+                    </g>
+                </symbol>
+                <symbol id="cv-piece-K" viewBox="0 0 45 45">
+                    <g fill="#ffffff" stroke="#18191f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22.5,11.63 L22.5,6 M20,8 L25,8" fill="none"/>
+                        <path d="M22.5,25 C22.5,25 27,17.5 25.5,14.5 C25.5,14.5 24.5,12 22.5,12 C20.5,12 19.5,14.5 19.5,14.5 C18,17.5 22.5,25 22.5,25"/>
+                        <path d="M11.5,37 C17,40.5 27,40.5 32.5,37 L32.5,30 C32.5,30 41.5,25.5 38.5,19.5 C34.5,13 25,16 22.5,23.5 L22.5,27 L22.5,23.5 C19,16 9.5,13 6.5,19.5 C3.5,25.5 11.5,29.5 11.5,29.5 Z"/>
+                        <path d="M11.5,30 C17,27 27,27 32.5,30 M11.5,33.5 C17,30.5 27,30.5 32.5,33.5 M11.5,37 C17,34 27,34 32.5,37" fill="none"/>
+                    </g>
+                </symbol>
+
+                <!-- BLACK PIECES: unified solid #181a20 silhouette with crisp light highlights -->
+                <symbol id="cv-piece-p" viewBox="0 0 45 45">
+                    <path d="M22.5,9 C19.9,9 17.8,11.1 17.8,13.7 C17.8,15.3 18.6,16.7 19.8,17.5 C16.7,18.9 14.5,22.2 14.5,26 C14.5,28.1 15.4,30 16.9,31.3 L13.2,37.2 C12.9,37.7 13.3,38.5 14,38.5 L31,38.5 C31.7,38.5 32.1,37.7 31.8,37.2 L28.1,31.3 C29.6,30 30.5,28.1 30.5,26 C30.5,22.2 28.3,18.9 25.2,17.5 C26.4,16.7 27.2,15.3 27.2,13.7 C27.2,11.1 25.1,9 22.5,9 Z" fill="#181a20" stroke="#0d0e12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M17.5,31.3 L27.5,31.3" stroke="#e5e7eb" stroke-width="1.15" stroke-linecap="round" opacity="0.85"/>
+                    <rect x="11.5" y="37" width="22" height="3.2" rx="1.4" fill="#181a20" stroke="#0d0e12" stroke-width="1.6"/>
+                    <path d="M13,37.6 L32,37.6" stroke="#e5e7eb" stroke-width="0.9" stroke-linecap="round" opacity="0.6"/>
+                </symbol>
+                <symbol id="cv-piece-r" viewBox="0 0 45 45">
+                    <g fill="#181a20" stroke="#0d0e12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9,39 L36,39 L36,36 L9,36 Z"/>
+                        <path d="M12.5,32 L14,29.5 L31,29.5 L32.5,32 Z"/>
+                        <path d="M12,36 L12,32 L33,32 L33,36 Z"/>
+                        <path d="M14,29.5 L14,16.5 L31,16.5 L31,29.5 Z"/>
+                        <path d="M14,16.5 L11,14 L34,14 L31,16.5 Z"/>
+                        <path d="M11,14 L11,9 L15,9 L15,11 L20,11 L20,9 L25,9 L25,11 L30,11 L30,9 L34,9 L34,14 Z"/>
+                        <path d="M12,35.5 L33,35.5 M13,31.5 L32,31.5 M14,29.5 L31,29.5 M14,16.5 L31,16.5 M11,14 L34,14" fill="none" stroke="#e5e7eb" stroke-width="1.1" opacity="0.8"/>
+                    </g>
+                </symbol>
+                <symbol id="cv-piece-n" viewBox="0 0 45 45">
+                    <g fill="#181a20" stroke="#0d0e12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22,10 C32.5,11 38.5,18 38,39 L15,39 C15,30 25,32.5 23,18"/>
+                        <path d="M24,18 C24.38,20.91 18.45,25.37 16,27 C13,29 13.18,31.34 11,31 C9.958,30.06 12.41,27.96 11,28 C10,28 11.19,29.23 10,30 C9,30 5.997,31 6,26 C6,24 12,14 12,14 C12,14 13.89,12.1 14,10.5 C13.27,9.506 13.5,8.5 13.5,7.5 C14.5,6.5 16.5,10 16.5,10 L18.5,10 C18.5,10 19.28,8.008 21,7 C22,7 22,10 22,10"/>
+                        <circle cx="15" cy="15.5" r="1.15" fill="#e5e7eb" stroke="none"/>
+                        <path d="M9.5,25.5 A0.5,0.5 0 1 1 8.5,25.5 A0.5,0.5 0 1 1 9.5,25.5 Z" fill="#e5e7eb" stroke="none"/>
+                        <path d="M24.55,10.4 L24.1,11.85 L24.6,12 C27.75,13 30.25,14.49 32.5,18.75 C34.75,23.01 35.75,29.06 35.25,39 L35.2,39.5 L37.45,39.5 L37.5,39 C38,28.94 36.62,22.15 34.25,17.66 C31.88,13.17 28.46,11.02 25.06,10.5 Z" fill="#e5e7eb" stroke="none" opacity="0.5"/>
+                        <rect x="11" y="36.5" width="24" height="3.2" rx="1.4" fill="#181a20" stroke="#0d0e12" stroke-width="1.6"/>
+                        <path d="M12.5,37.2 L33.5,37.2" fill="none" stroke="#e5e7eb" stroke-width="0.9" opacity="0.6"/>
+                    </g>
+                </symbol>
+                <symbol id="cv-piece-b" viewBox="0 0 45 45">
+                    <g fill="#181a20" stroke="#0d0e12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9,36 C12.39,35.03 19.11,36.43 22.5,34 C25.89,36.43 32.61,35.03 36,36 C36,36 37.65,36.54 39,38 C38.32,38.97 37.35,38.99 36,38.5 C32.61,37.53 25.89,38.96 22.5,37.5 C19.11,38.96 12.39,37.53 9,38.5 C7.646,38.99 6.677,38.97 6,38 C7.354,36.06 9,36 9,36 Z"/>
+                        <path d="M15,32 C17.5,34.5 27.5,34.5 30,32 C30.5,30.5 30,30 30,30 C30,27.5 27.5,26 27.5,26 C33,24.5 33.5,14.5 22.5,10.5 C11.5,14.5 12,24.5 17.5,26 C17.5,26 15,27.5 15,30 C15,30 14.5,30.5 15,32 Z"/>
+                        <circle cx="22.5" cy="8" r="2.5"/>
+                        <path d="M17.5,26 L27.5,26 M15,30 L30,30 M22.5,15.5 L22.5,20.5 M20,18 L25,18" fill="none" stroke="#e5e7eb" stroke-width="1.2" opacity="0.88"/>
+                    </g>
+                </symbol>
+                <symbol id="cv-piece-q" viewBox="0 0 45 45">
+                    <g fill="#181a20" stroke="#0d0e12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9,26 C17.5,24.5 30,24.5 36,26 L38.5,13.5 L31,25 L30.7,10.9 L25.5,24.5 L22.5,10 L19.5,24.5 L14.3,10.9 L14,25 L6.5,13.5 Z"/>
+                        <path d="M9,26 C9,28 10.5,28 11.5,30 C12.5,31.5 12.5,31 12,33.5 C10.5,34.5 10.5,36 10.5,36 C9,37.5 11,38.5 11,38.5 C17.5,39.5 27.5,39.5 34,38.5 C34,38.5 35.5,37.5 34,36 C34,36 34.5,34.5 33,33.5 C32.5,31 32.5,31.5 33.5,30 C34.5,28 36,28 36,26 C27.5,24.5 17.5,24.5 9,26 Z"/>
+                        <circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/>
+                        <path d="M11,38.5 A35,35 1 0 0 34,38.5" fill="none" stroke="#e5e7eb" stroke-width="1.0" opacity="0.7"/>
+                        <path d="M11,29 A35,35 1 0 1 34,29 M12.5,31.5 L32.5,31.5 M11.5,34.5 A35,35 1 0 0 33.5,34.5" fill="none" stroke="#e5e7eb" stroke-width="1.15" opacity="0.85"/>
+                    </g>
+                </symbol>
+                <symbol id="cv-piece-k" viewBox="0 0 45 45">
+                    <g fill="#181a20" stroke="#0d0e12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22.5,11.63 L22.5,6 M20,8 L25,8" fill="none" stroke="#181a20" stroke-width="2.2"/>
+                        <path d="M22.5,25 C22.5,25 27,17.5 25.5,14.5 C25.5,14.5 24.5,12 22.5,12 C20.5,12 19.5,14.5 19.5,14.5 C18,17.5 22.5,25 22.5,25"/>
+                        <path d="M11.5,37 C17,40.5 27,40.5 32.5,37 L32.5,30 C32.5,30 41.5,25.5 38.5,19.5 C34.5,13 25,16 22.5,23.5 L22.5,27 L22.5,23.5 C19,16 9.5,13 6.5,19.5 C3.5,25.5 11.5,29.5 11.5,29.5 Z"/>
+                        <path d="M11.5,30 C17,27 27,27 32.5,30 M11.5,33.5 C17,30.5 27,30.5 32.5,33.5 M11.5,37 C17,34 27,34 32.5,37" fill="none" stroke="#e5e7eb" stroke-width="1.15" opacity="0.85"/>
+                    </g>
+                </symbol>
+            </defs>
+        `;
+        document.body.appendChild(sprite);
+    }
+
+    function createPieceSvgElement(pieceKey) {
+        ensureChessPieceSprite();
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'chess-piece-svg');
+        svg.setAttribute('viewBox', '0 0 45 45');
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '100%');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        const useEl = document.createElementNS(svgNS, 'use');
+        useEl.setAttribute('href', `#cv-piece-${pieceKey}`);
+        svg.appendChild(useEl);
+        return svg;
+    }
 
     // ========================================================
     // ⚡ REAL CHESS POSITION EVALUATION ENGINE (Eval Bar)
@@ -1529,19 +1672,41 @@
         const dirDv = new DataView(dirBytes.buffer, dirBytes.byteOffset, dirBytes.byteLength);
         const utf16 = new TextDecoder('utf-16le');
         const cp1251 = new TextDecoder('windows-1251');
-        const entries = [];
+        const dirCount = Math.floor(dirBytes.length / 128);
+        const allEntries = new Array(dirCount).fill(null);
 
-        for (let off = 0; off + 128 <= dirBytes.length; off += 128) {
+        for (let i = 0; i < dirCount; i++) {
+            const off = i * 128;
             const nameLen = dirDv.getUint16(off + 64, true);
-            if (nameLen < 2 || nameLen > 64) continue;
-            const name = utf16.decode(dirBytes.subarray(off, off + nameLen - 2));
             const type = dirBytes[off + 66];
+            if (type === 0 || nameLen < 2 || nameLen > 64) continue;
+            const name = utf16.decode(dirBytes.subarray(off, off + nameLen - 2));
+            const left = dirDv.getUint32(off + 68, true);
+            const right = dirDv.getUint32(off + 72, true);
+            const child = dirDv.getUint32(off + 76, true);
             const start = dirDv.getUint32(off + 116, true);
             const size = dirDv.getUint32(off + 120, true);
-            entries.push({ name, type, start, size });
+            allEntries[i] = { name, type, left, right, child, start, size };
         }
 
-        const root = entries.find(e => e.type === 5);
+        const root = allEntries.find(e => e && e.type === 5);
+        // Обходимо лише прямих нащадків Root Entry, щоб вкладені OLE-об'єкти (ObjectPool) не перекривали WordDocument / 1Table
+        const rootEntries = [];
+        if (root && root.child < dirCount) {
+            const stack = [root.child];
+            const visited = new Set();
+            while (stack.length > 0) {
+                const idx = stack.pop();
+                if (idx >= dirCount || visited.has(idx)) continue;
+                visited.add(idx);
+                const node = allEntries[idx];
+                if (!node) continue;
+                rootEntries.push(node);
+                if (node.left < dirCount) stack.push(node.left);
+                if (node.right < dirCount) stack.push(node.right);
+            }
+        }
+
         const miniStream = (root && root.start < 0xFFFFFFFC && root.size > 0) ? readChain(root.start, root.size) : new Uint8Array(0);
         const miniFat = [];
         if (firstMiniFatSec < 0xFFFFFFFC) {
@@ -1553,7 +1718,8 @@
         }
 
         function getStream(targetName) {
-            const entry = entries.find(e => e.name === targetName);
+            const entry = rootEntries.find(e => e.name === targetName)
+                || allEntries.find(e => e && e.name === targetName);
             if (!entry) return null;
             if (entry.size < miniCutoff && entry.type !== 5) {
                 const out = new Uint8Array(entry.size);
@@ -1574,50 +1740,62 @@
         }
 
         const wdoc = getStream('WordDocument');
-        if (!wdoc || wdoc.length < 0x01AA) throw new Error('Missing WordDocument stream');
+        if (!wdoc || wdoc.length < 0x0040) throw new Error('Missing WordDocument stream');
         const wDv = new DataView(wdoc.buffer, wdoc.byteOffset, wdoc.byteLength);
+        const nFib = wDv.getUint16(0x02, true);
         const flags = wDv.getUint16(0x0A, true);
-        const ccpText = wDv.getUint32(0x004C, true);
+        const fcMin = wDv.getUint32(0x18, true);
+        const fcMac = wDv.getUint32(0x1C, true);
+        let rawText = '';
+
+        const isModernFib = nFib >= 0x00C0 && wdoc.length >= 0x01AA;
         const tblName = (flags & 0x0200) ? '1Table' : '0Table';
-        const fcClx = wDv.getUint32(0x01A2, true);
-        const lcbClx = wDv.getUint32(0x01A6, true);
-        const tbl = getStream(tblName);
-        if (!tbl || fcClx + lcbClx > tbl.length) throw new Error('Missing Table stream / CLX');
+        const tbl = isModernFib ? getStream(tblName) : null;
+        const fcClx = isModernFib ? wDv.getUint32(0x01A2, true) : 0;
+        const lcbClx = isModernFib ? wDv.getUint32(0x01A6, true) : 0;
 
-        const clx = tbl.subarray(fcClx, fcClx + lcbClx);
-        const clxDv = new DataView(clx.buffer, clx.byteOffset, clx.byteLength);
-        let pos = 0;
-        while (pos < clx.length && clx[pos] === 1) {
-            const cbGrpprl = clxDv.getUint16(pos + 1, true);
-            pos += 3 + cbGrpprl;
-        }
-        if (pos >= clx.length || clx[pos] !== 2) throw new Error('Invalid CLX PlcPcd');
-        const lcbPlc = clxDv.getUint32(pos + 1, true);
-        const plcOff = pos + 5;
-        const pieceCount = Math.floor((lcbPlc - 4) / 12);
-        if (pieceCount <= 0) throw new Error('Empty PieceTable');
-
-        const parts = [];
-        for (let k = 0; k < pieceCount; k++) {
-            const cpStart = clxDv.getUint32(plcOff + k * 4, true);
-            const cpEnd = clxDv.getUint32(plcOff + (k + 1) * 4, true);
-            const cpLen = cpEnd - cpStart;
-            if (cpLen <= 0) continue;
-            const pcdOff = plcOff + (pieceCount + 1) * 4 + k * 8;
-            const fcRaw = clxDv.getUint32(pcdOff + 2, true);
-            const isCompressed = (fcRaw & 0x40000000) !== 0;
-            if (isCompressed) {
-                const byteOff = (fcRaw & 0x3FFFFFFF) >>> 1;
-                parts.push(cp1251.decode(wdoc.subarray(byteOff, Math.min(wdoc.length, byteOff + cpLen))));
-            } else {
-                const byteOff = fcRaw & 0x3FFFFFFF;
-                parts.push(utf16.decode(wdoc.subarray(byteOff, Math.min(wdoc.length, byteOff + cpLen * 2))));
+        if (isModernFib && tbl && lcbClx > 0 && fcClx + lcbClx <= tbl.length) {
+            const ccpText = wDv.getUint32(0x004C, true);
+            const clx = tbl.subarray(fcClx, fcClx + lcbClx);
+            const clxDv = new DataView(clx.buffer, clx.byteOffset, clx.byteLength);
+            let pos = 0;
+            while (pos < clx.length && clx[pos] === 1) {
+                const cbGrpprl = clxDv.getUint16(pos + 1, true);
+                pos += 3 + cbGrpprl;
             }
-        }
+            if (pos >= clx.length || clx[pos] !== 2) throw new Error('Invalid CLX PlcPcd');
+            const lcbPlc = clxDv.getUint32(pos + 1, true);
+            const plcOff = pos + 5;
+            const pieceCount = Math.floor((lcbPlc - 4) / 12);
+            if (pieceCount <= 0) throw new Error('Empty PieceTable');
 
-        let rawText = parts.join('');
-        if (ccpText > 0 && rawText.length > ccpText) {
-            rawText = rawText.slice(0, ccpText);
+            const parts = [];
+            for (let k = 0; k < pieceCount; k++) {
+                const cpStart = clxDv.getUint32(plcOff + k * 4, true);
+                const cpEnd = clxDv.getUint32(plcOff + (k + 1) * 4, true);
+                const cpLen = cpEnd - cpStart;
+                if (cpLen <= 0) continue;
+                const pcdOff = plcOff + (pieceCount + 1) * 4 + k * 8;
+                const fcRaw = clxDv.getUint32(pcdOff + 2, true);
+                const isCompressed = (fcRaw & 0x40000000) !== 0;
+                if (isCompressed) {
+                    const byteOff = (fcRaw & 0x3FFFFFFF) >>> 1;
+                    parts.push(cp1251.decode(wdoc.subarray(byteOff, Math.min(wdoc.length, byteOff + cpLen))));
+                } else {
+                    const byteOff = fcRaw & 0x3FFFFFFF;
+                    parts.push(utf16.decode(wdoc.subarray(byteOff, Math.min(wdoc.length, byteOff + cpLen * 2))));
+                }
+            }
+            rawText = parts.join('');
+            if (ccpText > 0 && rawText.length > ccpText) {
+                rawText = rawText.slice(0, ccpText);
+            }
+        } else if (fcMac > fcMin && fcMin < wdoc.length) {
+            // Word 6.0 / Word 95 (nFib < 0x00C0) або прямий потік тексту без CLX-таблиці
+            const textSlice = wdoc.subarray(fcMin, Math.min(wdoc.length, fcMac));
+            rawText = cp1251.decode(textSlice);
+        } else {
+            throw new Error('Missing Table stream / CLX');
         }
 
         // Очищення службових кодів полів Word (\x13 код \x14 видимий текст \x15) та м'яких переносів (\x1f)
@@ -2978,7 +3156,9 @@
                     const pieceSpan = document.createElement('span');
                     const key = piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase();
                     pieceSpan.className = `chess-piece ${piece.color === 'w' ? 'white' : 'black'}`;
-                    pieceSpan.textContent = PIECE_SYMBOLS[key] || '';
+                    pieceSpan.setAttribute('role', 'img');
+                    pieceSpan.setAttribute('aria-label', PIECE_LABELS[key] || key);
+                    pieceSpan.appendChild(createPieceSvgElement(key));
                     pieceSpan.addEventListener('pointerdown', (e) => handlePiecePointerDown(e, squareName, piece));
                     sqDiv.appendChild(pieceSpan);
                 }
@@ -3056,7 +3236,8 @@
                 ghost.id = 'chess-drag-ghost';
                 document.body.appendChild(ghost);
             }
-            ghost.textContent = PIECE_SYMBOLS[activeDrag.pieceKey] || '';
+            ghost.innerHTML = '';
+            ghost.appendChild(createPieceSvgElement(activeDrag.pieceKey));
             const isWhite = activeDrag.pieceKey === activeDrag.pieceKey.toUpperCase();
             ghost.className = `chess-drag-ghost ${isWhite ? 'white' : 'black'}`;
             ghost.style.display = 'flex';
@@ -3937,6 +4118,14 @@
 
         // Board Editor
         dom.paletteBtns.forEach(btn => {
+            const pieceKey = btn.dataset.piece;
+            if (pieceKey) {
+                btn.innerHTML = '';
+                btn.appendChild(createPieceSvgElement(pieceKey));
+                if (!btn.getAttribute('aria-label') && PIECE_LABELS[pieceKey]) {
+                    btn.setAttribute('aria-label', PIECE_LABELS[pieceKey]);
+                }
+            }
             btn.addEventListener('pointerdown', (e) => handlePalettePiecePointerDown(e, btn.dataset.piece));
             btn.addEventListener('click', () => {
                 const p = btn.dataset.piece;
@@ -3947,7 +4136,7 @@
                     dom.paletteBtns.forEach(b => b.classList.remove('active'));
                     chessState.editorActivePiece = p;
                     btn.classList.add('active');
-                    showSyncToast(`Вибрано фігуру: ${PIECE_SYMBOLS[p]}`);
+                    showSyncToast(`Вибрано фігуру: ${PIECE_LABELS[p] || PIECE_SYMBOLS[p] || p}`);
                 }
             });
         });

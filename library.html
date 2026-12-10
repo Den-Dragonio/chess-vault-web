@@ -17,13 +17,14 @@
     <meta name="apple-mobile-web-app-title" content="Chess Vault">
     <meta name="theme-color" content="#ffffff">
     <link rel="stylesheet" href="library.css?v=10">
-    <link rel="stylesheet" href="book-modal.css?v=8">
+    <link rel="stylesheet" href="book-modal.css?v=9">
     <link rel="stylesheet" href="playlists.css?v=6">
-    <link rel="stylesheet" href="collections.css">
+    <link rel="stylesheet" href="collections.css?v=2">
+    <link rel="stylesheet" href="authors-profile.css?v=1">
     <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
     <script src="dark-mode-init.js"></script>
     <script src="analytics.js?v=1"></script>
-    <script src="i18n.js?v=11"></script>
+    <script src="i18n.js?v=12"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -90,6 +91,7 @@
         <!-- АВТОРИ (ПОШУК, АЛФАВІТ ТА СІТКА АВТОРІВ) -->
         <div id="collections-authors-wrap" style="display: none;">
             <div class="authors-toolbar">
+                <div class="authors-mode-bar" id="authors-mode-bar"></div>
                 <div class="authors-search-box">
                     <input type="text" id="authors-search-input" class="authors-search-input" placeholder="🔍 Пошук автора серед колекцій..." data-i18n-placeholder="lib_authors_search_ph">
                 </div>
@@ -192,16 +194,18 @@
     </div>
 
 
-    <script src="auth-shared.js?v=9"></script>
+    <script src="auth-shared.js?v=10"></script>
     <script src="page_counts.js?v=7"></script>
-    <script src="descriptions.js?v=7"></script>
-    <script src="reading-progress.js?v=1"></script>
-    <script src="playlists.js?v=6"></script>
-    <script src="book-modal.js?v=16"></script>
+    <script src="descriptions.js?v=8"></script>
+    <script src="authors-data.js?v=1"></script>
+    <script src="authors-profile.js?v=1"></script>
+    <script src="reading-progress.js?v=2"></script>
+    <script src="playlists.js?v=7"></script>
+    <script src="book-modal.js?v=17"></script>
     <script src="collections-data.js?v=6"></script>
-    <script src="collections.js?v=10"></script>
+    <script src="collections.js?v=11"></script>
     <script src="books-cache.js?v=9"></script>
-    <script src="library.js?v=14"></script>
+    <script src="library.js?v=15"></script>
 </body>
 
 </html>

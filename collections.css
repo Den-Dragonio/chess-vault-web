@@ -314,20 +314,43 @@
     backdrop-filter: blur(15px);
     border: 1px solid rgba(0, 0, 0, 0.07);
     border-radius: 18px;
-    padding: 18px;
-    cursor: pointer;
+    padding: 0;
     transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+}
+
+.author-card-btn {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 16px 18px;
+    margin: 0;
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 14px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+}
+
+.author-card-btn:focus-visible {
+    outline: 2px solid #d4af37;
+    outline-offset: -2px;
+    border-radius: 18px;
+}
+
+.author-card.author-card-popular {
+    border-color: rgba(212, 175, 55, 0.28);
 }
 
 .author-card:hover {
     transform: translateY(-4px);
     background: rgba(255, 255, 255, 0.92);
-    border-color: rgba(212, 175, 55, 0.35);
-    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.07), 0 0 15px rgba(212, 175, 55, 0.1);
+    border-color: rgba(212, 175, 55, 0.45);
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.07), 0 0 15px rgba(212, 175, 55, 0.12);
 }
 
 .author-avatar {
@@ -344,25 +367,129 @@
     flex-shrink: 0;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
     border: 1px solid rgba(255, 255, 255, 0.2);
+    overflow: hidden;
+}
+
+.author-avatar.has-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .author-info {
     flex-grow: 1;
     overflow: hidden;
+    min-width: 0;
 }
 
 .author-name {
+    display: block;
     margin: 0 0 4px 0;
-    font-size: 1.05rem;
+    font-size: 1.02rem;
+    font-weight: 700;
     color: #111;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
+.author-sub-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
 .author-count {
     font-size: 0.82rem;
     color: #777;
+}
+
+.author-popular-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, 0.16);
+    color: #8a6400;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Mode toggle (All vs Popular 2+ books) */
+.authors-mode-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+}
+
+.authors-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: rgba(255, 255, 255, 0.65);
+    color: #333;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.authors-mode-btn:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(212, 175, 55, 0.45);
+}
+
+.authors-mode-btn.active {
+    background: #14141c;
+    color: #f6e27a;
+    border-color: rgba(212, 175, 55, 0.5);
+}
+
+.authors-mode-count {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.08);
+    font-size: 0.78rem;
+}
+
+.authors-mode-btn.active .authors-mode-count {
+    background: rgba(246, 226, 122, 0.2);
+    color: #f6e27a;
+}
+
+.collection-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.collection-profile-btn {
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(212, 175, 55, 0.08));
+    color: #7a5800;
+    padding: 9px 16px;
+    border-radius: 14px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.collection-profile-btn:hover {
+    background: linear-gradient(135deg, #d4af37, #b89122);
+    color: #111;
+    transform: translateY(-1px);
 }
 
 /* --- 5. EMPTY STATE --- */
@@ -502,6 +629,45 @@ html.dark .author-name {
 
 html.dark .author-count {
     color: #888899;
+}
+
+html.dark .author-popular-pill {
+    background: rgba(212, 175, 55, 0.18);
+    color: #f6e27a;
+    border-color: rgba(212, 175, 55, 0.38);
+}
+
+html.dark .authors-mode-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+html.dark .authors-mode-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+html.dark .authors-mode-btn.active {
+    background: #d4af37;
+    color: #0b0b12;
+    border-color: #d4af37;
+}
+
+html.dark .authors-mode-btn.active .authors-mode-count {
+    background: rgba(0, 0, 0, 0.18);
+    color: #0b0b12;
+}
+
+html.dark .collection-profile-btn {
+    background: rgba(212, 175, 55, 0.16);
+    color: #f6e27a;
+    border-color: rgba(212, 175, 55, 0.4);
+}
+
+html.dark .collection-profile-btn:hover {
+    background: #d4af37;
+    color: #0b0b12;
 }
 
 html.dark .collections-empty {

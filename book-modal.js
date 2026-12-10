@@ -318,6 +318,15 @@ function closeBookModal() {
     } else {
         document.body.classList.remove('champion-modal-open');
         document.body.style.overflow = '';
+        if (window._pendingAuthorProfileReturn && typeof window.openAuthorProfileModal === 'function') {
+            const authorId = window._pendingAuthorProfileReturn;
+            window._pendingAuthorProfileReturn = null;
+            setTimeout(() => {
+                if (typeof window.openAuthorProfileModal === 'function') {
+                    window.openAuthorProfileModal(authorId);
+                }
+            }, 0);
+        }
     }
 }
 
@@ -563,6 +572,14 @@ async function loadBookMetadata(book) {
     // 0. Локальна база описів (descriptions.js)
     const localMeta = findDescriptionForBook(book);
     if (localMeta) {
+        let resolvedBio = localMeta.authorBio || '';
+        if (!resolvedBio && typeof window.resolveAuthorProfile === 'function') {
+            const authorProf = window.resolveAuthorProfile(book.author);
+            if (authorProf) {
+                const isEn = Boolean(window.i18n && window.i18n.currentLang === 'en');
+                resolvedBio = (isEn ? authorProf.bio_en : authorProf.bio_uk) || authorProf.bio_uk || authorProf.bio_en || '';
+            }
+        }
         renderModalFull(book, {
             title: book.title,
             author: book.author,
@@ -570,7 +587,7 @@ async function loadBookMetadata(book) {
             pages: localMeta.pages || null,
             description: localMeta.bookDescription || localMeta.description || '',
             bookDescription: localMeta.bookDescription || localMeta.description || '',
-            authorBio: localMeta.authorBio || '',
+            authorBio: resolvedBio,
             source: localMeta.source || 'catalog',
             wikiUrl: localMeta.wikiUrl || null
         });
@@ -901,7 +918,17 @@ function renderModalFull(book, meta) {
                     ${title}
                     <span class="bd-format-tag" style="background:${fmtColor}">${format.toUpperCase()}</span>
                 </h1>
-                <p class="bd-author">✍️ ${author}</p>
+                ${(() => {
+                    const authorProf = typeof window.resolveAuthorProfile === 'function'
+                        ? window.resolveAuthorProfile(book.author)
+                        : null;
+                    if (authorProf) {
+                        const isEn = Boolean(window.i18n && window.i18n.currentLang === 'en');
+                        const label = isEn ? 'Author page' : 'Сторінка автора';
+                        return `<p class="bd-author">✍️ <button type="button" class="bd-author-link-btn" data-author-id="${authorProf.id.replace(/"/g, '&quot;')}">${author} <span class="bd-author-link-pill">👤 ${label}</span></button></p>`;
+                    }
+                    return `<p class="bd-author">✍️ ${author}</p>`;
+                })()}
                 <div class="bd-meta-row">
                     ${year && year !== '---' ? `<span class="bd-meta-pill">📅 ${year}</span>` : ''}
                     <span class="bd-meta-pill">💾 ${book.sizeDisplay || '—'}</span>
@@ -933,6 +960,15 @@ function renderModalFull(book, meta) {
 
     const closeBtn = document.getElementById('book-detail-close');
     if (closeBtn) closeBtn.addEventListener('click', closeBookModal);
+    const authorLinkBtn = card.querySelector('.bd-author-link-btn');
+    if (authorLinkBtn && typeof window.openAuthorProfileModal === 'function') {
+        authorLinkBtn.addEventListener('click', function () {
+            const aid = this.getAttribute('data-author-id');
+            window._pendingAuthorProfileReturn = null;
+            closeBookModal();
+            window.openAuthorProfileModal(aid);
+        });
+    }
     const readBtn = card.querySelector('#bd-read-btn');
     if (readBtn) readBtn.addEventListener('click', function () { onReadOnlineClick(book); });
     card.querySelectorAll('#bd-download-btn, .bd-multi-download-btn').forEach(btn => {
