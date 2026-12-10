@@ -160,7 +160,9 @@
                 if (!snap.empty) {
                     const cloudList = [];
                     snap.forEach(doc => {
+                        if (doc.id === '__playlists_v1__') return;
                         const d = doc.data();
+                        if (d && d.isSystemPlaylistsMirror) return;
                         cloudList.push({
                             id: d.id || doc.id,
                             title: d.title || '—',

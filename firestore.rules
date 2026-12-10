@@ -1,0 +1,522 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures for Chess Vault (chess-lib):
+//
+// Collection: user_preferences
+// Document ID: {uid}
+// Fields:
+//   - playlists: list (optional, max 100 items) - user reading playlists
+//   - theme: string (optional, in ['light', 'dark', 'system']) - UI theme preference
+//   - language: string (optional, in ['en', 'uk']) - UI language preference
+//   - dateFormat: string (optional, in ['DD/MM/YYYY', 'MM/DD/YYYY']) - date display format
+//   - downloads_count: int (optional, 0..1000000) - total download counter
+//   - last_active_at: timestamp (optional) - last activity timestamp
+//   - updatedAt: timestamp | int (optional) - last settings update timestamp
+//   - referrer: string | null (optional, max 2000 chars) - traffic referrer
+//   - utm_source: string | null (optional, max 256 chars) - UTM source
+//   - utm_medium: string | null (optional, max 256 chars) - UTM medium
+//   - utm_campaign: string | null (optional, max 256 chars) - UTM campaign
+//   - landing_page: string | null (optional, max 2000 chars) - initial landing URL
+//   - timezone: string | null (optional, max 128 chars) - IANA timezone
+//   - device: string | null (optional, max 64 chars) - device category
+//   - platform: string | null (optional, max 64 chars) - OS platform
+//   - ip: string | null (optional, max 64 chars) - GeoIP address
+//   - country: string | null (optional, max 128 chars) - GeoIP country name
+//   - country_code: string | null (optional, max 16 chars) - GeoIP country code
+//   - city: string | null (optional, max 128 chars) - GeoIP city
+//   - country_flag: string | null (optional, max 32 chars) - GeoIP flag emoji
+//
+// Collection: users
+// Document ID: {uid}
+// Fields:
+//   - uid: string (optional on partial merge, must equal {uid} if present, immutable once set)
+//   - username: string (optional, 1..64 chars) - display username
+//   - downloads_count: int (optional, 0..1000000) - user download counter
+//   - last_active_at: timestamp (optional) - presence heartbeat timestamp
+//   - last_page: string | null (optional, max 128 chars) - last visited page
+//   - browser_language: string | null (optional, max 32 chars) - navigator language
+//   - screen: string | null (optional, max 32 chars) - screen resolution
+//   - createdAt: timestamp (optional, immutable once set) - account creation timestamp
+//   - referrer, utm_source, utm_medium, utm_campaign, landing_page, timezone,
+//     device, platform, ip, country, country_code, city, country_flag (optional attribution/GeoIP)
+//
+// Collection: usernames
+// Document ID: {docId} (lowercased normalized username, 1..64 chars)
+// Fields:
+//   - uid: string (required for non-admin writes, must equal request.auth.uid, immutable once set)
+//   - username: string (optional, 1..64 chars) - display username
+//   - last_active_at: timestamp (optional) - presence heartbeat timestamp
+//   - last_page: string | null (optional, max 128 chars) - last visited page
+//   - createdAt: timestamp (optional, immutable once set) - creation timestamp
+//   - updatedAt: timestamp (optional) - username update timestamp
+//   - referrer, utm_source, utm_medium, utm_campaign, landing_page, timezone,
+//     device, platform, ip, country, country_code, city, country_flag (optional attribution/GeoIP)
+//
+// Collection: user_downloads/{uid}/history
+// Document ID: {historyId}
+// Fields:
+//   - title: string (optional, max 512 chars) - book title
+//   - author: string (optional, max 256 chars) - book author
+//   - url: string (optional, max 2000 chars) - archive download URL
+//   - id: string (optional, max 512 chars) - file identifier
+//   - format: string (optional, max 32 chars) - file format (pdf, djvu, etc.)
+//   - sizeDisplay: string (optional, max 64 chars) - formatted file size
+//   - bookId: string (optional, max 512 chars) - canonical book ID
+//   - downloadedAt: timestamp (optional) - initial download timestamp
+//   - lastDownloadedAt: timestamp (required) - most recent download timestamp
+//   - repeatCount: int (optional, 0..1000000) - repeat download counter
+//
+// Collection: user_reading/{uid}/books
+// Document ID: {bookId} (or '__playlists_v1__' for playlist sync mirror)
+// Fields:
+//   - id: string (optional, max 512 chars)
+//   - bookId: string (optional, max 512 chars)
+//   - title: string (optional, max 512 chars)
+//   - author: string (optional, max 256 chars)
+//   - coverUrl: string (optional, max 2000 chars)
+//   - url: string (optional, max 2000 chars)
+//   - format: string (optional, max 32 chars)
+//   - currentPage: int (optional, 0..100000)
+//   - totalPages: int (optional, 1..100000)
+//   - percentage: int (optional, 0..100)
+//   - notesCount: int (optional, 0..10000)
+//   - bookmarksCount: int (optional, 0..10000)
+//   - updatedAt: int | timestamp (optional)
+//   - serverUpdatedAt: timestamp (optional)
+//   - boardFEN: string | null (optional, max 256 chars)
+//   - boardMoves: list (optional, max 2000 items)
+//   - boardMoveIndex: int (optional, -1..2000)
+//   - boardFlipped: bool (optional)
+//   - boardTurn: string (optional, in ['w', 'b'])
+//   - bookmarks: list (optional, max 1000 items)
+//   - notes: list (optional, max 1000 items)
+//   - highlights: list (optional, max 1000 items)
+//   - dockSide: string (optional, in ['left', 'right'])
+//   - isSystemPlaylistsMirror: bool (optional, only on '__playlists_v1__')
+//   - playlists: list (optional, max 100 items, only on '__playlists_v1__')
+//
+// Collection: downloads
+// Document ID: {bookDocId}
+// Fields:
+//   - title: string (required, max 512 chars)
+//   - author: string (required, max 256 chars)
+//   - count: int (required, 1 on create, +1 per update for non-admins)
+//   - lastUser: string (required, 1..64 chars)
+//   - lastAt: timestamp (required)
+//
+// Collection: news
+// Document ID: {newsId}
+// Fields:
+//   - text: string (required, 1..1000 chars)
+//   - text_uk: string (optional, max 1000 chars)
+//   - text_en: string (optional, max 1000 chars)
+//   - username: string (optional, max 64 chars)
+//   - userName: string (optional, max 64 chars)
+//   - bookTitle: string (optional, max 512 chars)
+//   - title: string (optional, max 512 chars)
+//   - timestamp: timestamp (required, immutable on system seed updates)
+//   - type: string (required, in ['download', 'welcome', 'system'] for users; also ['news', 'announcement'] for admins)
+//
+// Collection: book_metadata
+// Document ID: {bookId}
+// Fields:
+//   - title: string (required, max 512 chars)
+//   - author: string (required, max 256 chars)
+//   - year: string | int | null (optional, max 32 chars or 0..3000)
+//   - coverUrl: string | null (optional, max 2000 chars, http/https URL or empty)
+//   - description: string | null (optional, max 10000 chars)
+//   - subjects: list (optional, max 50 items)
+//   - openLibraryKey: string | null (optional, max 256 chars)
+//   - source: string | null (optional, max 64 chars)
+//   - fetchedAt: timestamp (required)
+//   - wikiUrl: string | null (optional, max 2000 chars, http/https URL or empty)
+//   - pages: int | null (optional, 0..50000)
+//   - authorBio: string | null (optional, max 10000 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        ('email' in request.auth.token &&
+         request.auth.token.email in ['admin@chess-lib.local', 'админ@chess-lib.local'])
+      );
+    }
+
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    function hasRequiredFields(data, requiredFields) {
+      return data.keys().hasAll(requiredFields);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNonNegativeInt(data, field, maxVal) {
+      return !(field in data) ||
+        (data[field] is int && data[field] >= 0 && data[field] <= maxVal);
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    function isValidAttributionFields(data) {
+      return isOptionalNullableString(data, 'referrer', 2000) &&
+        isOptionalNullableString(data, 'utm_source', 256) &&
+        isOptionalNullableString(data, 'utm_medium', 256) &&
+        isOptionalNullableString(data, 'utm_campaign', 256) &&
+        isOptionalNullableString(data, 'landing_page', 2000) &&
+        isOptionalNullableString(data, 'timezone', 128) &&
+        isOptionalNullableString(data, 'device', 64) &&
+        isOptionalNullableString(data, 'platform', 64) &&
+        isOptionalNullableString(data, 'ip', 64) &&
+        isOptionalNullableString(data, 'country', 128) &&
+        isOptionalNullableString(data, 'country_code', 16) &&
+        isOptionalNullableString(data, 'city', 128) &&
+        isOptionalNullableString(data, 'country_flag', 32);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserPreferences(data) {
+      let allowed = [
+        'playlists', 'theme', 'language', 'dateFormat',
+        'downloads_count', 'last_active_at', 'updatedAt',
+        'referrer', 'utm_source', 'utm_medium', 'utm_campaign',
+        'landing_page', 'timezone', 'device', 'platform',
+        'ip', 'country', 'country_code', 'city', 'country_flag'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        data.keys().size() > 0 &&
+        (!('playlists' in data) || (
+          isValidList(data.playlists, 100) &&
+          (data.playlists.size() == 0 || data.playlists[0] is map)
+        )) &&
+        (!('theme' in data) || (data.theme is string && data.theme in ['light', 'dark', 'system'])) &&
+        (!('language' in data) || (data.language is string && data.language in ['en', 'uk'])) &&
+        (!('dateFormat' in data) || (data.dateFormat is string && data.dateFormat in ['DD/MM/YYYY', 'MM/DD/YYYY'])) &&
+        isOptionalNonNegativeInt(data, 'downloads_count', 1000000) &&
+        isOptionalTimestamp(data, 'last_active_at') &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp || (data.updatedAt is int && data.updatedAt >= 0)) &&
+        isValidAttributionFields(data);
+    }
+
+    function isValidUserDoc(data, uid) {
+      let allowed = [
+        'uid', 'username', 'downloads_count', 'last_active_at', 'last_page',
+        'browser_language', 'screen', 'createdAt',
+        'referrer', 'utm_source', 'utm_medium', 'utm_campaign',
+        'landing_page', 'timezone', 'device', 'platform',
+        'ip', 'country', 'country_code', 'city', 'country_flag'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        data.keys().size() > 0 &&
+        (!('uid' in data) || (data.uid is string && data.uid == uid)) &&
+        isOptionalString(data, 'username', 1, 64) &&
+        isOptionalNonNegativeInt(data, 'downloads_count', 1000000) &&
+        isOptionalTimestamp(data, 'last_active_at') &&
+        isOptionalNullableString(data, 'last_page', 128) &&
+        isOptionalNullableString(data, 'browser_language', 32) &&
+        isOptionalNullableString(data, 'screen', 32) &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isValidAttributionFields(data);
+    }
+
+    function isValidUsernameDoc(data, requireUid) {
+      let allowed = [
+        'uid', 'username', 'last_active_at', 'last_page', 'createdAt', 'updatedAt',
+        'referrer', 'utm_source', 'utm_medium', 'utm_campaign',
+        'landing_page', 'timezone', 'device', 'platform',
+        'ip', 'country', 'country_code', 'city', 'country_flag'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        data.keys().size() > 0 &&
+        (!requireUid || ('uid' in data && data.uid is string && data.uid == request.auth.uid)) &&
+        (!('uid' in data) || (data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128)) &&
+        isOptionalString(data, 'username', 1, 64) &&
+        isOptionalTimestamp(data, 'last_active_at') &&
+        isOptionalNullableString(data, 'last_page', 128) &&
+        isOptionalTimestamp(data, 'createdAt') &&
+        isOptionalTimestamp(data, 'updatedAt') &&
+        isValidAttributionFields(data);
+    }
+
+    function isValidUserDownloadHistory(data) {
+      let allowed = [
+        'title', 'author', 'url', 'id', 'format', 'sizeDisplay',
+        'bookId', 'downloadedAt', 'lastDownloadedAt', 'repeatCount'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, ['lastDownloadedAt']) &&
+        isOptionalString(data, 'title', 0, 512) &&
+        isOptionalString(data, 'author', 0, 256) &&
+        isOptionalString(data, 'url', 0, 2000) &&
+        isOptionalString(data, 'id', 0, 512) &&
+        isOptionalString(data, 'format', 0, 32) &&
+        isOptionalString(data, 'sizeDisplay', 0, 64) &&
+        isOptionalString(data, 'bookId', 0, 512) &&
+        isOptionalTimestamp(data, 'downloadedAt') &&
+        data.lastDownloadedAt is timestamp &&
+        isOptionalNonNegativeInt(data, 'repeatCount', 1000000);
+    }
+
+    function isValidUserReadingBook(data, bookId) {
+      let allowed = [
+        'id', 'bookId', 'title', 'author', 'coverUrl', 'url', 'format',
+        'currentPage', 'totalPages', 'percentage', 'notesCount', 'bookmarksCount',
+        'updatedAt', 'serverUpdatedAt',
+        'boardFEN', 'boardMoves', 'boardMoveIndex', 'boardFlipped', 'boardTurn',
+        'bookmarks', 'notes', 'highlights', 'dockSide',
+        'isSystemPlaylistsMirror', 'playlists'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        data.keys().size() > 0 &&
+        isOptionalString(data, 'id', 0, 512) &&
+        isOptionalString(data, 'bookId', 0, 512) &&
+        isOptionalString(data, 'title', 0, 512) &&
+        isOptionalString(data, 'author', 0, 256) &&
+        isOptionalString(data, 'coverUrl', 0, 2000) &&
+        isOptionalString(data, 'url', 0, 2000) &&
+        isOptionalString(data, 'format', 0, 32) &&
+        isOptionalNonNegativeInt(data, 'currentPage', 100000) &&
+        (!('totalPages' in data) || (data.totalPages is int && data.totalPages >= 1 && data.totalPages <= 100000)) &&
+        isOptionalNonNegativeInt(data, 'percentage', 100) &&
+        isOptionalNonNegativeInt(data, 'notesCount', 10000) &&
+        isOptionalNonNegativeInt(data, 'bookmarksCount', 10000) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp || (data.updatedAt is int && data.updatedAt >= 0)) &&
+        isOptionalTimestamp(data, 'serverUpdatedAt') &&
+        isOptionalNullableString(data, 'boardFEN', 256) &&
+        (!('boardMoves' in data) || isValidList(data.boardMoves, 2000)) &&
+        (!('boardMoveIndex' in data) || (data.boardMoveIndex is int && data.boardMoveIndex >= -1 && data.boardMoveIndex <= 2000)) &&
+        (!('boardFlipped' in data) || data.boardFlipped is bool) &&
+        (!('boardTurn' in data) || (data.boardTurn is string && data.boardTurn in ['w', 'b'])) &&
+        (!('bookmarks' in data) || isValidList(data.bookmarks, 1000)) &&
+        (!('notes' in data) || isValidList(data.notes, 1000)) &&
+        (!('highlights' in data) || isValidList(data.highlights, 1000)) &&
+        (!('dockSide' in data) || (data.dockSide is string && data.dockSide in ['left', 'right'])) &&
+        (!('isSystemPlaylistsMirror' in data) || (bookId == '__playlists_v1__' && data.isSystemPlaylistsMirror is bool)) &&
+        (!('playlists' in data) || (
+          bookId == '__playlists_v1__' &&
+          isValidList(data.playlists, 100) &&
+          (data.playlists.size() == 0 || data.playlists[0] is map)
+        ));
+    }
+
+    function isValidDownloadPayload(data) {
+      let allowed = ['title', 'author', 'count', 'lastUser', 'lastAt'];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, ['title', 'author', 'count', 'lastUser', 'lastAt']) &&
+        data.title is string && data.title.size() <= 512 &&
+        data.author is string && data.author.size() <= 256 &&
+        data.count is int && data.count >= 0 && data.count <= 10000000 &&
+        data.lastUser is string && data.lastUser.size() >= 1 && data.lastUser.size() <= 64 &&
+        data.lastAt is timestamp;
+    }
+
+    function isValidNewsDoc(data, allowAdminTypes) {
+      let allowed = [
+        'text', 'text_uk', 'text_en', 'username', 'userName',
+        'bookTitle', 'title', 'timestamp', 'type'
+      ];
+      let validTypes = allowAdminTypes
+        ? ['download', 'welcome', 'system', 'news', 'announcement']
+        : ['download', 'welcome', 'system'];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, ['text', 'timestamp', 'type']) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        isOptionalString(data, 'text_uk', 0, 1000) &&
+        isOptionalString(data, 'text_en', 0, 1000) &&
+        isOptionalString(data, 'username', 1, 64) &&
+        isOptionalString(data, 'userName', 1, 64) &&
+        isOptionalString(data, 'bookTitle', 0, 512) &&
+        isOptionalString(data, 'title', 0, 512) &&
+        data.timestamp is timestamp &&
+        data.type is string && data.type in validTypes;
+    }
+
+    function isValidBookMetadata(data) {
+      let allowed = [
+        'title', 'author', 'year', 'coverUrl', 'description',
+        'subjects', 'openLibraryKey', 'source', 'fetchedAt',
+        'wikiUrl', 'pages', 'authorBio'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, ['title', 'author', 'fetchedAt']) &&
+        data.title is string && data.title.size() <= 512 &&
+        data.author is string && data.author.size() <= 256 &&
+        (!('year' in data) || data.year == null ||
+          (data.year is string && data.year.size() <= 32) ||
+          (data.year is int && data.year >= 0 && data.year <= 3000)) &&
+        (!('coverUrl' in data) || data.coverUrl == null ||
+          (data.coverUrl is string && data.coverUrl.size() <= 2000 &&
+           (data.coverUrl == '' || isValidUrl(data.coverUrl)))) &&
+        isOptionalNullableString(data, 'description', 10000) &&
+        (!('subjects' in data) || (
+          isValidList(data.subjects, 50) &&
+          (data.subjects.size() == 0 || data.subjects[0] is string)
+        )) &&
+        isOptionalNullableString(data, 'openLibraryKey', 256) &&
+        isOptionalNullableString(data, 'source', 64) &&
+        data.fetchedAt is timestamp &&
+        (!('wikiUrl' in data) || data.wikiUrl == null ||
+          (data.wikiUrl is string && data.wikiUrl.size() <= 2000 &&
+           (data.wikiUrl == '' || isValidUrl(data.wikiUrl)))) &&
+        (!('pages' in data) || data.pages == null ||
+          (data.pages is int && data.pages >= 0 && data.pages <= 50000)) &&
+        isOptionalNullableString(data, 'authorBio', 10000);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User Preferences (playlists, theme, language, dateFormat, attribution)
+    match /user_preferences/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && isValidUserPreferences(request.resource.data);
+      allow update: if isOwner(uid) && isValidUserPreferences(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // 2. User Profiles & Presence (contains PII like IP/city — owner or admin only)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && isValidUserDoc(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+        isValidUserDoc(request.resource.data, uid) &&
+        (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid) &&
+        (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+      allow delete: if isOwner(uid);
+    }
+
+    // 3. Username Registry (public single-doc get for registration check, admin list)
+    match /usernames/{docId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if docId.size() >= 1 && docId.size() <= 64 && (
+        (isAdmin() && isValidUsernameDoc(request.resource.data, false)) ||
+        (isAuthenticated() && isValidUsernameDoc(request.resource.data, true))
+      );
+      allow update: if docId.size() >= 1 && docId.size() <= 64 && (
+        (isAdmin() && isValidUsernameDoc(request.resource.data, false)) ||
+        (isAuthenticated() &&
+         'uid' in resource.data &&
+         resource.data.uid == request.auth.uid &&
+         isValidUsernameDoc(request.resource.data, true) &&
+         (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt))
+      );
+      allow delete: if isAdmin() || (
+        isAuthenticated() &&
+        'uid' in resource.data &&
+        resource.data.uid == request.auth.uid
+      );
+    }
+
+    // 4. User Download History
+    match /user_downloads/{uid}/history/{historyId} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && isValidUserDownloadHistory(request.resource.data);
+      allow update: if isOwner(uid) &&
+        isValidUserDownloadHistory(request.resource.data) &&
+        (!('downloadedAt' in resource.data) || request.resource.data.downloadedAt == resource.data.downloadedAt);
+      allow delete: if isOwner(uid);
+    }
+
+    // 5. User Reading Progress, Reader Workspace & Playlists Fallback Mirror
+    match /user_reading/{uid}/books/{bookId} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && isValidUserReadingBook(request.resource.data, bookId);
+      allow update: if isOwner(uid) && isValidUserReadingBook(request.resource.data, bookId);
+      allow delete: if isOwner(uid);
+    }
+
+    // 6. Global Book Download Counters (public read for Top-5, authenticated +1 increment)
+    match /downloads/{bookDocId} {
+      allow read: if true;
+      allow create: if isValidDownloadPayload(request.resource.data) && (
+        isAdmin() ||
+        (isAuthenticated() && request.resource.data.count == 1)
+      );
+      allow update: if isValidDownloadPayload(request.resource.data) && (
+        isAdmin() ||
+        (isAuthenticated() && (
+          (!('count' in resource.data) && request.resource.data.count == 1) ||
+          (resource.data.count is int && request.resource.data.count == resource.data.count + 1)
+        ))
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 7. Live News & Activity Feed (public read, auth create events / update system seeds, admin manage all)
+    match /news/{newsId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        ? isValidNewsDoc(request.resource.data, true)
+        : (isAuthenticated() && isValidNewsDoc(request.resource.data, false));
+      allow update: if isAdmin()
+        ? isValidNewsDoc(request.resource.data, true)
+        : (isAuthenticated() &&
+           resource.data.type == 'system' &&
+           request.resource.data.type == 'system' &&
+           request.resource.data.timestamp == resource.data.timestamp &&
+           isValidNewsDoc(request.resource.data, false));
+      allow delete: if isAdmin();
+    }
+
+    // 8. Cached Book Catalog Metadata (public read, authenticated create/update, admin delete)
+    match /book_metadata/{bookId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidBookMetadata(request.resource.data);
+      allow update: if isAuthenticated() && isValidBookMetadata(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 9. Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

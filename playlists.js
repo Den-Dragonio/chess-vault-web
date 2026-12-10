@@ -444,6 +444,33 @@ function plInitForUser(user) {
     }
 }
 
+function plIsPermissionDenied(err) {
+    if (!err) return false;
+    const code = String(err.code || '').toLowerCase();
+    const msg = String(err.message || '').toLowerCase();
+    return code.includes('permission-denied') || msg.includes('permission') || msg.includes('insufficient permissions');
+}
+
+async function plReadFallbackDoc(firestore, uid) {
+    try {
+        const fbRef = firestore.collection('user_reading').doc(uid).collection('books').doc('__playlists_v1__');
+        const snap = await plWithTimeout(fbRef.get(), 15000);
+        return (snap && snap.exists) ? (snap.data() || null) : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+async function plWriteFallbackDoc(firestore, uid, cleanList) {
+    const fbRef = firestore.collection('user_reading').doc(uid).collection('books').doc('__playlists_v1__');
+    await plWithTimeout(fbRef.set({
+        isSystemPlaylistsMirror: true,
+        currentPage: 0,
+        playlists: cleanList,
+        updatedAt: Date.now()
+    }, { merge: true }), 15000);
+}
+
 async function plSyncFromFirestore(uid, preloadedData = null, forceServer = false) {
     const firestore = plGetDb();
     if (!firestore || !uid || uid === 'guest') return;
@@ -478,19 +505,45 @@ async function plSyncFromFirestore(uid, preloadedData = null, forceServer = fals
                 return await plWithTimeout(docRef.get(), 15000);
             };
             let snap;
+            let primaryDenied = false;
             try {
                 snap = await fetchDoc();
             } catch (firstErr) {
-                await new Promise(r => setTimeout(r, 1200));
-                snap = await fetchDoc();
+                if (plIsPermissionDenied(firstErr)) {
+                    primaryDenied = true;
+                } else {
+                    await new Promise(r => setTimeout(r, 1200));
+                    try {
+                        snap = await fetchDoc();
+                    } catch (secondErr) {
+                        if (plIsPermissionDenied(secondErr)) primaryDenied = true;
+                        else throw secondErr;
+                    }
+                }
             }
 
-            if (snap && snap.exists) {
-                const data = snap.data() || {};
+            // Also check mirror doc if primary user_preferences read was denied or had no playlists
+            let data = (snap && snap.exists) ? (snap.data() || {}) : null;
+            if (primaryDenied || !data || !Array.isArray(data.playlists) || !plHasUserContent(data.playlists)) {
+                const mirrorData = await plReadFallbackDoc(firestore, uid);
+                if (mirrorData && Array.isArray(mirrorData.playlists) && plHasUserContent(mirrorData.playlists)) {
+                    data = mirrorData;
+                } else if (primaryDenied && mirrorData === null) {
+                    // Check if fallback write works at least or throw permission-denied visibly
+                    const hasMirrorAccess = await firestore.collection('user_reading').doc(uid).collection('books').doc('__playlists_v1__').get().then(() => true).catch(() => false);
+                    if (!hasMirrorAccess) {
+                        const permErr = new Error('Missing or insufficient permissions (user_preferences)');
+                        permErr.code = 'permission-denied';
+                        throw permErr;
+                    }
+                }
+            }
+
+            if (data) {
                 const needsPush = plApplyCloudSnapshotData(uid, data);
                 if (needsPush) {
                     const pushed = await plSyncToFirestore(uid);
-                    plSetSyncStatus(uid, pushed ? 'synced' : 'error', pushed ? '' : 'Write failed');
+                    plSetSyncStatus(uid, pushed ? 'synced' : 'error', pushed ? '' : 'permission-denied');
                 } else {
                     plSetSyncStatus(uid, 'synced');
                 }
@@ -510,7 +563,7 @@ async function plSyncFromFirestore(uid, preloadedData = null, forceServer = fals
             _plCloudSyncedUids.add(uid);
             if (plHasUserContent(_plUserPlaylists)) {
                 const pushed = await plSyncToFirestore(uid);
-                plSetSyncStatus(uid, pushed ? 'synced' : 'error', pushed ? '' : 'Write failed');
+                plSetSyncStatus(uid, pushed ? 'synced' : 'error', pushed ? '' : 'permission-denied');
             } else {
                 plSetSyncStatus(uid, 'synced');
             }
@@ -586,12 +639,31 @@ async function plSyncToFirestore(uid) {
         plSetSyncStatus(uid, 'synced');
         return true;
     } catch (err) {
+        if (plIsPermissionDenied(err)) {
+            try {
+                await plWriteFallbackDoc(firestore, uid, cleanList);
+                plSetSyncStatus(uid, 'synced');
+                return true;
+            } catch (fbErr) {
+                const msg = fbErr && (fbErr.code || fbErr.message) ? (fbErr.code || fbErr.message) : String(fbErr);
+                console.warn('[Playlists] Firestore fallback save error:', msg);
+                plSetSyncStatus(uid, 'error', msg);
+                return false;
+            }
+        }
         try {
             await new Promise(r => setTimeout(r, 1200));
             await plWithTimeout(docRef.set(payload, { merge: true }), 15000);
             plSetSyncStatus(uid, 'synced');
             return true;
         } catch (retryErr) {
+            if (plIsPermissionDenied(retryErr)) {
+                try {
+                    await plWriteFallbackDoc(firestore, uid, cleanList);
+                    plSetSyncStatus(uid, 'synced');
+                    return true;
+                } catch (_) {}
+            }
             const msg = retryErr && (retryErr.code || retryErr.message) ? (retryErr.code || retryErr.message) : String(retryErr);
             console.warn('[Playlists] Firestore save error:', msg);
             plSetSyncStatus(uid, 'error', msg);
