@@ -354,7 +354,20 @@ let championModalOverlay = null;
 
 function setupChampionModal() {
     championModalOverlay = document.getElementById('champion-modal-overlay');
-    if (!championModalOverlay) return;
+    if (!championModalOverlay) {
+        championModalOverlay = document.createElement('div');
+        championModalOverlay.id = 'champion-modal-overlay';
+        championModalOverlay.innerHTML = `
+            <div id="champion-modal-card">
+                <button type="button" id="champion-modal-close">✕</button>
+                <div id="champion-modal-body"></div>
+            </div>
+        `;
+        document.body.appendChild(championModalOverlay);
+    }
+
+    if (championModalOverlay.dataset.chmBound === '1') return;
+    championModalOverlay.dataset.chmBound = '1';
 
     const closeBtn = document.getElementById('champion-modal-close');
     if (closeBtn) {
@@ -383,6 +396,56 @@ function setupChampionModal() {
             }
         }
     });
+}
+
+function findWorldChampionByAuthor(authorQuery) {
+    if (!authorQuery || typeof WORLD_CHAMPIONS_DATA === 'undefined') return null;
+    const raw = String(authorQuery).normalize('NFC').toLowerCase().replace(/ё/g, 'е').trim();
+    if (!raw) return null;
+
+    // Direct id match
+    const byId = WORLD_CHAMPIONS_DATA.find(c => c.id === raw);
+    if (byId) return byId;
+
+    // Surname aliases covering Russian/Ukrainian/English spellings
+    const surnameAliases = {
+        steinitz: ['стейниц', 'стейніц', 'steinitz'],
+        lasker: ['ласкер', 'lasker'],
+        capablanca: ['капабланка', 'capablanca'],
+        alekhine: ['алехин', 'альохін', 'алехін', 'alekhine'],
+        euwe: ['эйве', 'ейве', 'euwe'],
+        botvinnik: ['ботвинник', 'ботвиннік', 'botvinnik'],
+        smyslov: ['смыслов', 'смислов', 'smyslov'],
+        tal: ['таль', 'tal'],
+        petrosian: ['петросян', 'petrosian'],
+        spassky: ['спасский', 'спаський', 'spassky'],
+        fischer: ['фишер', 'фішер', 'fischer'],
+        karpov: ['карпов', 'karpov'],
+        kasparov: ['каспаров', 'kasparov'],
+        khalifman: ['халифман', 'халіфман', 'khalifman'],
+        anand: ['ананд', 'anand'],
+        ponomariov: ['пономарев', 'пономарьов', 'ponomariov'],
+        kasimdzhanov: ['касымджанов', 'касимджанов', 'kasimdzhanov'],
+        topalov: ['топалов', 'topalov'],
+        kramnik: ['крамник', 'крамнік', 'kramnik'],
+        carlsen: ['карлсен', 'carlsen'],
+        ding: ['дин лижэнь', 'дін ліжень', 'ding liren'],
+        gukesh: ['гукеш', 'gukesh']
+    };
+
+    const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
+    const candidates = parts.length ? [parts[0], ...parts] : [raw];
+
+    for (const part of candidates) {
+        const words = part.split(/[\s.()]+/).filter(Boolean);
+        for (const [id, keys] of Object.entries(surnameAliases)) {
+            if (keys.some(k => k.includes(' ') ? part.includes(k) : words.includes(k))) {
+                const found = WORLD_CHAMPIONS_DATA.find(c => c.id === id);
+                if (found) return found;
+            }
+        }
+    }
+    return null;
 }
 
 let currentlyOpenChamp = null;
@@ -424,8 +487,17 @@ function formatChampBookItem(filename, icon = '📄') {
     `;
 }
 
-function openChampionModal(champ) {
+function openChampionModal(champOrId) {
+    if (!championModalOverlay) {
+        setupChampionModal();
+    }
     if (!championModalOverlay) return;
+
+    let champ = champOrId;
+    if (typeof champOrId === 'string' && typeof WORLD_CHAMPIONS_DATA !== 'undefined') {
+        champ = WORLD_CHAMPIONS_DATA.find(c => c.id === champOrId) || findWorldChampionByAuthor(champOrId);
+    }
+    if (!champ || typeof champ !== 'object') return;
 
     const modalBody = document.getElementById('champion-modal-body');
     if (!modalBody) return;
@@ -609,6 +681,7 @@ function openChampionModal(champ) {
 
 function closeChampionModal() {
     if (!championModalOverlay) return;
+    window._championModalClosedAt = Date.now();
     championModalOverlay.classList.remove('active');
     document.body.style.overflow = '';
     document.body.classList.remove('champion-modal-open');
@@ -692,7 +765,9 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;');
 }
 
+window.openChampionModal = openChampionModal;
 window.closeChampionModal = closeChampionModal;
+window.findWorldChampionByAuthor = findWorldChampionByAuthor;
 window.openBookModalFromFilename = openBookModalFromFilename;
 
 window.addEventListener('chessVaultLanguageChanged', () => {

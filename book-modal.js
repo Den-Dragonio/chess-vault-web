@@ -922,8 +922,17 @@ function renderModalFull(book, meta) {
                     const authorProf = typeof window.resolveAuthorProfile === 'function'
                         ? window.resolveAuthorProfile(book.author)
                         : null;
+                    const worldChamp = (typeof window.findWorldChampionByAuthor === 'function')
+                        ? (authorProf && authorProf.championId
+                            ? window.findWorldChampionByAuthor(authorProf.championId)
+                            : window.findWorldChampionByAuthor(book.author))
+                        : null;
+                    const isEn = Boolean(window.i18n && window.i18n.currentLang === 'en');
+                    if (worldChamp && typeof window.openChampionModal === 'function') {
+                        const label = isEn ? 'Champion page' : 'Сторінка чемпіона';
+                        return `<p class="bd-author">✍️ <button type="button" class="bd-author-link-btn" data-champion-id="${worldChamp.id}">${author} <span class="bd-author-link-pill">👑 ${label}</span></button></p>`;
+                    }
                     if (authorProf) {
-                        const isEn = Boolean(window.i18n && window.i18n.currentLang === 'en');
                         const label = isEn ? 'Author page' : 'Сторінка автора';
                         return `<p class="bd-author">✍️ <button type="button" class="bd-author-link-btn" data-author-id="${authorProf.id.replace(/"/g, '&quot;')}">${author} <span class="bd-author-link-pill">👤 ${label}</span></button></p>`;
                     }
@@ -961,12 +970,17 @@ function renderModalFull(book, meta) {
     const closeBtn = document.getElementById('book-detail-close');
     if (closeBtn) closeBtn.addEventListener('click', closeBookModal);
     const authorLinkBtn = card.querySelector('.bd-author-link-btn');
-    if (authorLinkBtn && typeof window.openAuthorProfileModal === 'function') {
+    if (authorLinkBtn) {
         authorLinkBtn.addEventListener('click', function () {
+            const champId = this.getAttribute('data-champion-id');
             const aid = this.getAttribute('data-author-id');
             window._pendingAuthorProfileReturn = null;
             closeBookModal();
-            window.openAuthorProfileModal(aid);
+            if (champId && typeof window.openChampionModal === 'function') {
+                window.openChampionModal(champId);
+            } else if (aid && typeof window.openAuthorProfileModal === 'function') {
+                window.openAuthorProfileModal(aid);
+            }
         });
     }
     const readBtn = card.querySelector('#bd-read-btn');

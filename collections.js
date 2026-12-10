@@ -657,19 +657,26 @@ function updateViewDisplay() {
                 : collectionsState.allBooks.filter(b => bookMatchesAuthor(b, activeAuthor));
             const count = matchingBooks.length;
             const backText = isEn ? '← All authors' : '← Всі автори';
-            const profBtnText = (window.i18n && window.i18n.t('author_profile_btn') !== 'author_profile_btn')
-                ? window.i18n.t('author_profile_btn')
-                : (isEn ? '📖 Author page' : '📖 Сторінка автора');
+            const profBtnText = (prof && prof.championId)
+                ? (isEn ? '👑 Champion page' : '👑 Сторінка чемпіона')
+                : ((window.i18n && window.i18n.t('author_profile_btn') !== 'author_profile_btn')
+                    ? window.i18n.t('author_profile_btn')
+                    : (isEn ? '📖 Author page' : '📖 Сторінка автора'));
             const profDisplayName = prof
                 ? ((isEn ? prof.name_en : prof.name_uk) || activeAuthor)
                 : activeAuthor;
+            const flagIconHtml = prof && prof.flag
+                ? (prof.flag.includes('/') || prof.flag.endsWith('.svg') || prof.flag.endsWith('.png')
+                    ? `<img src="${escapeHtmlAttr(prof.flag)}" alt="" class="champ-flag-img" style="width:24px;height:17px;">`
+                    : prof.flag)
+                : '👤';
             if (topicsWrap) topicsWrap.style.display = 'none';
             if (authorsWrap) authorsWrap.style.display = 'none';
             if (activeHeader) {
                 activeHeader.style.display = 'flex';
                 activeHeader.innerHTML = `
                     <div class="collection-header-info">
-                        <span class="collection-header-icon">${prof && prof.flag ? prof.flag : '👤'}</span>
+                        <span class="collection-header-icon">${flagIconHtml}</span>
                         <h2 class="collection-header-title">
                             ${escapeHtml(profDisplayName)}
                             <span class="collection-header-badge">${count} ${booksWord}</span>
@@ -1043,18 +1050,18 @@ function renderStatsDashboard() {
 
                 <div class="years-chart-container">
                     ${yearBuckets.map(bucket => {
-                        const heightPct = Math.max(6, Math.round((bucket.count / maxYearCount) * 100));
-                        const pctOfTotal = totalWithYear ? Math.round((bucket.count / totalWithYear) * 100) : 0;
-                        const isPeak = bucket === peakDecade;
-                        const tipText = isEn ? `${bucket.label}: ${bucket.count} books (${pctOfTotal}% of catalog)` : `${bucket.label}: ${bucket.count} книг (${pctOfTotal}% від оцифрованих)`;
-                        return `
+        const heightPct = Math.max(6, Math.round((bucket.count / maxYearCount) * 100));
+        const pctOfTotal = totalWithYear ? Math.round((bucket.count / totalWithYear) * 100) : 0;
+        const isPeak = bucket === peakDecade;
+        const tipText = isEn ? `${bucket.label}: ${bucket.count} books (${pctOfTotal}% of catalog)` : `${bucket.label}: ${bucket.count} книг (${pctOfTotal}% від оцифрованих)`;
+        return `
                             <div class="year-bar-col" title="${tipText}">
                                 <div class="year-bar-val">${bucket.count}</div>
                                 <div class="year-bar-fill ${isPeak ? 'peak-bar' : ''}" style="height: ${heightPct}%;"></div>
                                 <div class="year-bar-label">${bucket.label}</div>
                             </div>
                         `;
-                    }).join('')}
+    }).join('')}
                 </div>
             </div>
 
@@ -1070,8 +1077,8 @@ function renderStatsDashboard() {
 
                 <div class="pages-dist-list">
                     ${pageTiers.map(t => {
-                        const tierName = t.name;
-                        return `
+        const tierName = t.name;
+        return `
                             <div class="pages-dist-item">
                                 <div class="pages-dist-header">
                                     <div style="display:flex; align-items:center; gap:8px;">
@@ -1084,7 +1091,7 @@ function renderStatsDashboard() {
                                 </div>
                             </div>
                         `;
-                    }).join('')}
+    }).join('')}
                 </div>
             </div>
 
@@ -1100,9 +1107,9 @@ function renderStatsDashboard() {
 
                 <div class="top-authors-grid">
                     ${topAuthors.map((a, idx) => {
-                        const rank = idx + 1;
-                        const medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : `#${rank}`));
-                        return `
+        const rank = idx + 1;
+        const medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : `#${rank}`));
+        return `
                             <div class="top-author-card" onclick="openAuthorOrProfile('${escapeHtmlAttr(a.name)}')">
                                 <div class="top-author-rank">${medal}</div>
                                 <div class="top-author-info">
@@ -1111,7 +1118,7 @@ function renderStatsDashboard() {
                                 </div>
                             </div>
                         `;
-                    }).join('')}
+    }).join('')}
                 </div>
 
                 <!-- БАННЕР КАСТИ ЖУРНАЛІВ -->

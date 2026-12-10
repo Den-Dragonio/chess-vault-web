@@ -553,7 +553,7 @@ document.addEventListener('keydown', (e) => {
         if (bookOverlay && bookOverlay.classList.contains('active')) return;
 
         const champOverlay = document.getElementById('champion-modal-overlay');
-        if (champOverlay && champOverlay.classList.contains('active')) return;
+        if ((champOverlay && champOverlay.classList.contains('active')) || (window._championModalClosedAt && Date.now() - window._championModalClosedAt < 500)) return;
 
         const authorDlg = document.getElementById('author-profile-modal');
         if ((authorDlg && authorDlg.open) || (window._authorDialogDismissedAt && Date.now() - window._authorDialogDismissedAt < 500)) return;

@@ -163,6 +163,22 @@
             ? authorQuery
             : resolveAuthorProfile(authorQuery);
 
+        // If the author is a World Champion, open the main menu Champion Modal directly
+        const champId = prof && prof.championId ? prof.championId : null;
+        if (typeof window.openChampionModal === 'function') {
+            if (champId) {
+                window.openChampionModal(champId);
+                return true;
+            }
+            if (!prof && typeof window.findWorldChampionByAuthor === 'function') {
+                const champ = window.findWorldChampionByAuthor(typeof authorQuery === 'string' ? authorQuery : '');
+                if (champ) {
+                    window.openChampionModal(champ);
+                    return true;
+                }
+            }
+        }
+
         if (!prof) {
             // Fallback for single-book authors: filter table in Library if available
             if (typeof openAuthor === 'function' && typeof authorQuery === 'string') {
