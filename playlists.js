@@ -25,6 +25,58 @@ let _plModalIsEditing = false;
 const _plSyncPromiseByUid = {};
 const _plCloudSyncedUids = new Set();
 const _plRealtimeUnsubByUid = {};
+const _plSyncStatusByUid = {};
+
+function plSetSyncStatus(uid, state, errorMsg = '') {
+    if (!uid || uid === 'guest') return;
+    _plSyncStatusByUid[uid] = {
+        state,
+        error: errorMsg || '',
+        updatedAt: Date.now()
+    };
+    if (document.getElementById('playlists-section')) {
+        plUpdateSyncBadgeUI();
+    }
+}
+
+function plHasUserContent(list) {
+    return Array.isArray(list) && list.some(p => !p.isDefault || (Array.isArray(p.books) && p.books.length > 0));
+}
+
+function plGetAccountLabel(user) {
+    if (!user) return '';
+    return user.displayName || (user.email ? user.email.split('@')[0] : '') || (user.uid ? user.uid.slice(0, 6) : '');
+}
+
+function plUpdateSyncBadgeUI() {
+    const badge = document.getElementById('pl-sync-badge');
+    if (!badge) return;
+    const u = plGetUser();
+    const isEn = plIsEn();
+    if (!u || !u.uid) {
+        badge.style.display = 'none';
+        return;
+    }
+    badge.style.display = 'inline-flex';
+    const st = _plSyncStatusByUid[u.uid] || { state: _plCloudSyncedUids.has(u.uid) ? 'synced' : 'syncing', error: '' };
+    const acc = plGetAccountLabel(u);
+    badge.classList.remove('is-syncing', 'is-synced', 'is-error');
+
+    if (st.state === 'syncing') {
+        badge.classList.add('is-syncing');
+        badge.textContent = isEn ? `🔄 Syncing (${acc})...` : `🔄 Синхронізація (${acc})...`;
+        badge.title = '';
+    } else if (st.state === 'error') {
+        badge.classList.add('is-error');
+        const shortErr = String(st.error || 'Error').slice(0, 42);
+        badge.textContent = isEn ? `⚠️ Sync retry (${shortErr})` : `⚠️ Помилка хмари • Повторити`;
+        badge.title = st.error || 'Click to retry Firestore sync';
+    } else {
+        badge.classList.add('is-synced');
+        badge.textContent = isEn ? `☁️ Synced (${acc})` : `☁️ Хмара (${acc})`;
+        badge.title = isEn ? 'Click to refresh playlists from cloud' : 'Натисніть, щоб оновити плейлисти з хмари';
+    }
+}
 
 // Helper to normalize a book identifier for deduplication across local/cloud merge
 function plNormalizeBookId(b) {
@@ -322,8 +374,12 @@ function plApplyCloudSnapshotData(uid, data) {
     plSaveMeta(uid, tombstones);
 
     const localList = plLoadFromLocalStorage(uid);
+    const guestList = uid !== 'guest' ? plLoadFromLocalStorage('guest') : [];
+    const effectiveLocalList = (!plHasUserContent(localList) && plHasUserContent(guestList))
+        ? guestList
+        : localList;
     const cloudList = Array.isArray(data.playlists) ? data.playlists : [];
-    const { merged, needsCloudPush } = plMergePlaylists(localList, cloudList, tombstones);
+    const { merged, needsCloudPush } = plMergePlaylists(effectiveLocalList, cloudList, tombstones);
 
     _plUserPlaylists = merged;
     _plCurrentUid = uid;
@@ -388,53 +444,81 @@ function plInitForUser(user) {
     }
 }
 
-async function plSyncFromFirestore(uid, preloadedData = null) {
+async function plSyncFromFirestore(uid, preloadedData = null, forceServer = false) {
     const firestore = plGetDb();
     if (!firestore || !uid || uid === 'guest') return;
 
-    if (preloadedData && Array.isArray(preloadedData.playlists)) {
+    if (!forceServer && preloadedData && Array.isArray(preloadedData.playlists) && plHasUserContent(preloadedData.playlists)) {
         const needsPush = plApplyCloudSnapshotData(uid, preloadedData);
         plAttachRealtimeListener(uid);
+        plSetSyncStatus(uid, 'synced');
         if (needsPush) {
             await plSyncToFirestore(uid);
         }
         return _plUserPlaylists;
     }
 
-    if (_plSyncPromiseByUid[uid]) {
+    if (_plSyncPromiseByUid[uid] && !forceServer) {
         return _plSyncPromiseByUid[uid];
     }
 
     _plSyncPromiseByUid[uid] = (async () => {
+        plSetSyncStatus(uid, 'syncing');
         try {
             plAttachRealtimeListener(uid);
             const docRef = firestore.collection('user_preferences').doc(uid);
+            const fetchDoc = async () => {
+                if (forceServer) {
+                    try {
+                        return await plWithTimeout(docRef.get({ source: 'server' }), 15000);
+                    } catch (_) {
+                        return await plWithTimeout(docRef.get(), 15000);
+                    }
+                }
+                return await plWithTimeout(docRef.get(), 15000);
+            };
             let snap;
             try {
-                snap = await plWithTimeout(docRef.get(), 15000);
+                snap = await fetchDoc();
             } catch (firstErr) {
                 await new Promise(r => setTimeout(r, 1200));
-                snap = await plWithTimeout(docRef.get(), 15000);
+                snap = await fetchDoc();
             }
 
             if (snap && snap.exists) {
                 const data = snap.data() || {};
                 const needsPush = plApplyCloudSnapshotData(uid, data);
                 if (needsPush) {
-                    await plSyncToFirestore(uid);
+                    const pushed = await plSyncToFirestore(uid);
+                    plSetSyncStatus(uid, pushed ? 'synced' : 'error', pushed ? '' : 'Write failed');
+                } else {
+                    plSetSyncStatus(uid, 'synced');
                 }
                 return _plUserPlaylists;
             }
 
+            // Rescue guest local playlists on the same browser if account has no cloud doc yet
+            const guestList = plLoadFromLocalStorage('guest');
+            if (!plHasUserContent(_plUserPlaylists) && plHasUserContent(guestList)) {
+                _plUserPlaylists = plMergePlaylists(guestList, [], plLoadMeta(uid)).merged;
+                plSaveToLocalStorage(uid, _plUserPlaylists);
+                if (document.getElementById('playlists-section')) {
+                    plRenderProfileHTML();
+                }
+            }
+
             _plCloudSyncedUids.add(uid);
-            // Safety guard: only push local to Firestore if local actually has added books or custom playlists
-            const hasCustomOrBooks = _plUserPlaylists.some(p => !p.isDefault || (p.books && p.books.length > 0));
-            if (hasCustomOrBooks) {
-                await plSyncToFirestore(uid);
+            if (plHasUserContent(_plUserPlaylists)) {
+                const pushed = await plSyncToFirestore(uid);
+                plSetSyncStatus(uid, pushed ? 'synced' : 'error', pushed ? '' : 'Write failed');
+            } else {
+                plSetSyncStatus(uid, 'synced');
             }
             return _plUserPlaylists;
         } catch (err) {
-            console.warn('[Playlists] Firestore sync warning:', err && err.message ? err.message : err);
+            const msg = err && (err.code || err.message) ? (err.code || err.message) : String(err);
+            console.warn('[Playlists] Firestore sync warning:', msg);
+            plSetSyncStatus(uid, 'error', msg);
             return _plUserPlaylists;
         } finally {
             delete _plSyncPromiseByUid[uid];
@@ -444,11 +528,33 @@ async function plSyncFromFirestore(uid, preloadedData = null) {
     return _plSyncPromiseByUid[uid];
 }
 
+async function plForceCloudSync() {
+    const u = plGetUser();
+    if (!u || !u.uid) {
+        plPromptLogin();
+        return null;
+    }
+    const res = await plSyncFromFirestore(u.uid, null, true);
+    if (document.getElementById('playlists-section')) {
+        plRenderProfileHTML();
+    }
+    if (typeof showToast === 'function') {
+        const st = _plSyncStatusByUid[u.uid];
+        const isEn = plIsEn();
+        if (st && st.state === 'error') {
+            showToast(isEn ? `Sync failed: ${st.error}` : `Помилка синхронізації: ${st.error}`, 'warn');
+        } else {
+            showToast(isEn ? 'Playlists synced with cloud!' : 'Плейлисти синхронізовано з хмарою!', 'ok');
+        }
+    }
+    return res;
+}
+window.plForceCloudSync = plForceCloudSync;
+
 async function plSyncToFirestore(uid) {
     const firestore = plGetDb();
     if (!firestore || !uid || uid === 'guest') return false;
 
-    const meta = plLoadMeta(uid);
     const cleanList = _plUserPlaylists.map(pl => ({
         id: pl.id || 'pl_' + Date.now(),
         icon: pl.icon || '📋',
@@ -471,26 +577,24 @@ async function plSyncToFirestore(uid) {
         }))
     }));
 
-    const payload = {
-        playlists: cleanList,
-        playlistsTombstones: {
-            deletedPlaylistIds: (meta.deletedPlaylistIds || []).slice(-60),
-            deletedBooks: meta.deletedBooks || {}
-        },
-        playlistsUpdatedAt: Date.now()
-    };
+    // Keep top-level key strictly 'playlists' so strict Firestore schema rules never reject writes
+    const payload = { playlists: cleanList };
 
     const docRef = firestore.collection('user_preferences').doc(uid);
     try {
         await plWithTimeout(docRef.set(payload, { merge: true }), 15000);
+        plSetSyncStatus(uid, 'synced');
         return true;
     } catch (err) {
         try {
             await new Promise(r => setTimeout(r, 1200));
             await plWithTimeout(docRef.set(payload, { merge: true }), 15000);
+            plSetSyncStatus(uid, 'synced');
             return true;
         } catch (retryErr) {
-            console.warn('[Playlists] Firestore save error:', retryErr && retryErr.message ? retryErr.message : retryErr);
+            const msg = retryErr && (retryErr.code || retryErr.message) ? (retryErr.code || retryErr.message) : String(retryErr);
+            console.warn('[Playlists] Firestore save error:', msg);
+            plSetSyncStatus(uid, 'error', msg);
             return false;
         }
     }
@@ -742,6 +846,7 @@ function plRenderProfileHTML() {
                 <h2 class="pl-shelf-title">${titleText}</h2>
                 <p class="pl-shelf-subtitle">${subtitleText}</p>
             </div>
+            <button type="button" class="pl-sync-badge" id="pl-sync-badge" onclick="plForceCloudSync()" style="display:none;"></button>
         </div>
 
         <div class="pl-shelf-wrapper">
@@ -831,6 +936,8 @@ function plRenderProfileHTML() {
             plOpenPlaylistModal(plId);
         };
     });
+
+    plUpdateSyncBadgeUI();
 }
 
 // =============================================

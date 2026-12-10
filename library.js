@@ -484,6 +484,15 @@ function updateSortButtonsUI(activeKey = activeSortKey, dir = activeSortDir) {
             arrowEl.textContent = isThis ? (dir === -1 ? '↓' : '↑') : '⇅';
         }
     });
+    document.querySelectorAll('.mobile-sort-pill[data-sort-key]').forEach(btn => {
+        const isThis = btn.dataset.sortKey === activeKey;
+        btn.classList.toggle('is-sorted', isThis);
+        btn.setAttribute('aria-pressed', isThis ? 'true' : 'false');
+        const arrowEl = btn.querySelector('.th-sort-arrow');
+        if (arrowEl) {
+            arrowEl.textContent = isThis ? (dir === -1 ? '↓' : '↑') : '⇅';
+        }
+    });
 }
 window.updateSortButtonsUI = updateSortButtonsUI;
 

@@ -18,7 +18,7 @@
     <meta name="theme-color" content="#ffffff">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="book-modal.css?v=9">
-    <link rel="stylesheet" href="playlists.css?v=6">
+    <link rel="stylesheet" href="playlists.css?v=7">
     <link rel="stylesheet" href="champions.css?v=8">
     <link rel="stylesheet" href="authors-profile.css?v=2">
     <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
@@ -1039,11 +1039,15 @@
         }
 
         @media (max-width: 768px) {
+            html, body {
+                scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+            }
+
             .profile-wrapper {
                 flex-direction: column;
                 align-items: stretch;
-                padding: 70px 14px 40px;
-                gap: 20px;
+                padding: max(18px, env(safe-area-inset-top, 18px)) 14px calc(114px + env(safe-area-inset-bottom, 0px)) !important;
+                gap: 18px;
             }
 
             .profile-card {
@@ -1448,7 +1452,7 @@
     <script src="authors-profile.js?v=2"></script>
     <script src="books-cache.js?v=9"></script>
     <script src="reading-progress.js?v=2"></script>
-    <script src="playlists.js?v=7"></script>
+    <script src="playlists.js?v=8"></script>
     <script src="book-modal.js?v=18"></script>
     <script>
         // Ініціалізація плейлистів миттєво
@@ -1858,7 +1862,8 @@
             // Плейлисти
             if (typeof plRenderProfileSection === 'function') {
                 try {
-                    plRenderProfileSection(user, preloadedPrefsData);
+                    const hasPreloadedPlaylists = Boolean(preloadedPrefsData && Array.isArray(preloadedPrefsData.playlists) && preloadedPrefsData.playlists.some(p => !p.isDefault || (p.books && p.books.length > 0)));
+                    plRenderProfileSection(user, hasPreloadedPlaylists ? preloadedPrefsData : null);
                 } catch (e) {
                     console.warn('Playlists load error:', e);
                 }

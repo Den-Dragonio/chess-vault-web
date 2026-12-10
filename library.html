@@ -16,9 +16,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Chess Vault">
     <meta name="theme-color" content="#ffffff">
-    <link rel="stylesheet" href="library.css?v=10">
+    <link rel="stylesheet" href="library.css?v=11">
     <link rel="stylesheet" href="book-modal.css?v=9">
-    <link rel="stylesheet" href="playlists.css?v=6">
+    <link rel="stylesheet" href="playlists.css?v=7">
     <link rel="stylesheet" href="collections.css?v=2">
     <link rel="stylesheet" href="champions.css?v=8">
     <link rel="stylesheet" href="authors-profile.css?v=2">
@@ -124,6 +124,17 @@
                     <span>DOC</span>
                 </button>
             </div>
+            <div class="mobile-sort-bar" id="mobile-sort-bar">
+                <span class="sort-label" data-i18n="lib_sort_label">Сортування:</span>
+                <div class="mobile-sort-pills" role="group" aria-label="Сортування книг">
+                    <button type="button" class="mobile-sort-pill" data-sort-key="author" aria-pressed="false" onclick="sortBooks('author')"><span data-i18n="lib_th_author">Автор</span> <span class="th-sort-arrow" aria-hidden="true">⇅</span></button>
+                    <button type="button" class="mobile-sort-pill" data-sort-key="title" aria-pressed="false" onclick="sortBooks('title')"><span data-i18n="lib_th_title">Назва книги</span> <span class="th-sort-arrow" aria-hidden="true">⇅</span></button>
+                    <button type="button" class="mobile-sort-pill" data-sort-key="year" aria-pressed="false" onclick="sortBooks('year')"><span data-i18n="lib_th_year">Рік</span> <span class="th-sort-arrow" aria-hidden="true">⇅</span></button>
+                    <button type="button" class="mobile-sort-pill" data-sort-key="pages" aria-pressed="false" onclick="sortBooks('pages')"><span data-i18n="lib_th_pages">Стор.</span> <span class="th-sort-arrow" aria-hidden="true">⇅</span></button>
+                    <button type="button" class="mobile-sort-pill" data-sort-key="format" aria-pressed="false" onclick="sortBooks('format')"><span data-i18n="lib_th_format">Вид</span> <span class="th-sort-arrow" aria-hidden="true">⇅</span></button>
+                    <button type="button" class="mobile-sort-pill is-sorted" data-sort-key="sizeRaw" aria-pressed="true" onclick="sortBooks('sizeRaw')"><span data-i18n="lib_th_size">Вага</span> <span class="th-sort-arrow" aria-hidden="true">↓</span></button>
+                </div>
+            </div>
             <span class="lib-stats" id="lib-stats"></span>
         </div>
 
@@ -203,12 +214,12 @@
     <script src="champions.js?v=16"></script>
     <script src="authors-profile.js?v=2"></script>
     <script src="reading-progress.js?v=2"></script>
-    <script src="playlists.js?v=7"></script>
+    <script src="playlists.js?v=8"></script>
     <script src="book-modal.js?v=18"></script>
     <script src="collections-data.js?v=6"></script>
     <script src="collections.js?v=12"></script>
     <script src="books-cache.js?v=9"></script>
-    <script src="library.js?v=16"></script>
+    <script src="library.js?v=17"></script>
 </body>
 
 </html>

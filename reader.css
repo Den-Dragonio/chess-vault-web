@@ -237,7 +237,8 @@ body, html {
    ======================================================== */
 .reader-workspace {
     display: flex;
-    height: calc(100% - 56px);
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
     width: 100%;
     position: relative;
     overflow: hidden;
@@ -1450,6 +1451,43 @@ body, html {
 }
 
 /* Responsive */
+@media (max-width: 1024px) {
+    .reader-topbar {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        justify-content: flex-start;
+        gap: 8px;
+        min-height: 58px;
+        height: auto;
+        padding: 6px max(12px, env(safe-area-inset-right, 12px)) 6px max(12px, env(safe-area-inset-left, 12px));
+        scroll-padding-inline: 12px;
+    }
+
+    .reader-topbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .reader-topbar-left,
+    .reader-topbar-center,
+    .reader-topbar-right,
+    .reader-btn-back,
+    .reader-tool-btn,
+    .reader-nav-group,
+    .reader-zoom-group,
+    .reader-sync-pill {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .reader-workspace {
+        height: calc(100vh - 58px);
+        height: calc(100dvh - 58px);
+    }
+}
+
 @media (max-width: 900px) {
     .reader-workspace {
         flex-direction: column !important;
@@ -1458,10 +1496,11 @@ body, html {
     .reader-dock {
         width: 100% !important;
         max-width: 100% !important;
-        height: 380px !important;
+        height: clamp(290px, 44dvh, 380px) !important;
         border-top: 1px solid var(--reader-border);
         border-left: none !important;
         border-right: none !important;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     .reader-dock-toggle-btn {
@@ -1470,6 +1509,15 @@ body, html {
 
     .reader-book-meta {
         display: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .reader-btn-back,
+    .reader-tool-btn,
+    .reader-icon-btn,
+    .reader-zoom-btn {
+        min-height: 40px;
     }
 }
 

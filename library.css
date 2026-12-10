@@ -756,6 +756,10 @@ body.library-page {
    ============================================ */
 @media (max-width: 768px) {
 
+    html {
+        scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+
     body,
     html {
         overflow-x: hidden;
@@ -953,7 +957,7 @@ body.library-page {
     .library-main-container.narrower {
         width: 100%;
         margin: 0 auto;
-        padding: 14px 10px 85px;
+        padding: max(14px, env(safe-area-inset-top, 14px)) 12px calc(108px + env(safe-area-inset-bottom, 0px));
         box-sizing: border-box;
     }
 
@@ -1036,8 +1040,8 @@ body.library-page {
 
     /* Floating scroll to top */
     .scroll-to-top {
-        bottom: 78px;
-        right: 20px;
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+        right: 16px;
         width: 46px;
         height: 46px;
     }
@@ -1189,7 +1193,7 @@ body.library-page {
 /* ≤ 400px refinements */
 @media (max-width: 400px) {
     .library-main-container.narrower {
-        padding: 12px 8px 30px;
+        padding: max(12px, env(safe-area-inset-top, 12px)) 10px calc(108px + env(safe-area-inset-bottom, 0px));
     }
 
     .sort-btn {
@@ -2321,6 +2325,131 @@ html.dark .books-table thead th.is-sorted .th-sort-arrow {
 
     .th-sort-btn {
         min-block-size: 38px;
+    }
+}
+
+/* Mobile Sort Pills Bar (replaces hidden <thead> sort controls on small screens) */
+.mobile-sort-bar {
+    display: none;
+}
+
+@media (max-width: 650px) {
+    .mobile-sort-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+        margin-top: 4px;
+    }
+
+    .mobile-sort-pills {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 2px 2px 4px;
+        width: 100%;
+    }
+
+    .mobile-sort-pills::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mobile-sort-pill {
+        appearance: none;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 8px 13px;
+        min-block-size: 40px;
+        border-radius: 999px;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        background: rgba(255, 255, 255, 0.78);
+        color: #334155;
+        font-family: inherit;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+    }
+
+    .mobile-sort-pill.is-sorted {
+        background: #14141c;
+        border-color: rgba(212, 175, 55, 0.55);
+        color: #f6e27a;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .mobile-sort-pill .th-sort-arrow {
+        font-size: 0.86em;
+        opacity: 0.75;
+    }
+
+    .mobile-sort-pill.is-sorted .th-sort-arrow {
+        color: #f6e27a;
+        opacity: 1;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        html:not(.light) .books-table tbody tr {
+            background: rgba(24, 28, 44, 0.88);
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+        }
+
+        html:not(.light) .books-table td.col-year,
+        html:not(.light) .books-table td.col-pages,
+        html:not(.light) .books-table td.col-format,
+        html:not(.light) .books-table td.col-size {
+            background: rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+        }
+
+        html:not(.light) .mobile-sort-pill {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.14);
+            color: #e2e8f0;
+        }
+
+        html:not(.light) .mobile-sort-pill.is-sorted {
+            background: rgba(212, 175, 55, 0.22);
+            border-color: rgba(212, 175, 55, 0.55);
+            color: #fbbf24;
+        }
+    }
+
+    html.dark .books-table tbody tr {
+        background: rgba(24, 28, 44, 0.88) !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32) !important;
+    }
+
+    html.dark .books-table td.col-year,
+    html.dark .books-table td.col-pages,
+    html.dark .books-table td.col-format,
+    html.dark .books-table td.col-size {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #cbd5e1 !important;
+    }
+
+    html.dark .mobile-sort-pill {
+        background: rgba(255, 255, 255, 0.07);
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #e2e8f0;
+    }
+
+    html.dark .mobile-sort-pill.is-sorted {
+        background: rgba(212, 175, 55, 0.2);
+        border-color: rgba(212, 175, 55, 0.55);
+        color: #fbbf24;
+    }
+
+    html.dark .mobile-sort-pill.is-sorted .th-sort-arrow {
+        color: #fbbf24;
     }
 }
 

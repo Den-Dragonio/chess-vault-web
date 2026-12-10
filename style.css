@@ -787,6 +787,10 @@ input:focus {
    ============================================ */
 @media (max-width: 768px) {
 
+    html {
+        scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+
     body,
     html {
         overflow-x: hidden;
@@ -977,7 +981,7 @@ input:focus {
     .main-container {
         flex-direction: column;
         align-items: stretch;
-        padding: 16px 14px 85px;
+        padding: max(16px, env(safe-area-inset-top, 16px)) 14px calc(108px + env(safe-area-inset-bottom, 0px));
         gap: 20px;
         width: 100%;
         box-sizing: border-box;
@@ -1085,7 +1089,7 @@ input:focus {
     /* Profile page base in style.css */
     .profile-wrapper {
         flex-direction: column;
-        padding: 16px 14px 85px;
+        padding: max(16px, env(safe-area-inset-top, 16px)) 14px calc(114px + env(safe-area-inset-bottom, 0px));
         gap: 20px;
     }
 
