@@ -26,7 +26,7 @@ const I18N_TRANSLATIONS = {
         home_top_empty: "No downloads yet...",
         home_useful_links: "Useful Links",
         home_champions_title: "World Chess Champions",
-        home_champions_subtitle: "From Steinitz to Ding Liren — the greatest minds in chess history",
+        home_champions_subtitle: "From Steinitz to Javokhir Sindarov — the greatest minds in chess history",
 
         // Auth Modals
         login_title: "Log In",
@@ -276,7 +276,7 @@ const I18N_TRANSLATIONS = {
         home_top_empty: "Поки порожньо...",
         home_useful_links: "Корисні посилання",
         home_champions_title: "Чемпіони світу",
-        home_champions_subtitle: "Від Стейніца до Дін Ліженя — генії шахової думки",
+        home_champions_subtitle: "Від Стейніца до Жавохіра Сіндарова — генії шахової думки",
 
         // Auth Modals
         login_title: "Вхід",

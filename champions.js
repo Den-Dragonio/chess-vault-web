@@ -5,10 +5,21 @@
    ============================================== */
 
 const CHAMPIONS_I18N = {
+    sindarov: {
+        name: "Javokhir Sindarov",
+        country: "Uzbekistan",
+        years: "2026 — present",
+        bio: "19th World Champion. First classical world chess champion from Uzbekistan. Defeated defending champion Gukesh Dommaraju 7½–5½ in Cologny, Geneva on December 10, 2026, clinching the crown with a game to spare.",
+        facts: [
+            "Qualified by winning the 2025 FIDE World Cup (defeating Wei Yi in the final) and the 2026 Candidates Tournament in the youngest-ever combined-age World Championship match.",
+            "Struck the decisive blow on his 21st birthday (December 8, 2026) by winning Game 12 with the black pieces before sealing the title with a draw in Game 13.",
+            "Earned the Grandmaster title in 2018 at age 12 years, 10 months, and helped lead Uzbekistan to Chess Olympiad team gold medals in 2022 and 2026."
+        ]
+    },
     gukesh: {
         name: "Gukesh Dommaraju",
         country: "India",
-        years: "2024 — present",
+        years: "2024 — 2026",
         bio: "18th World Champion. The youngest undisputed world chess champion in history (18 years old, Singapore 2024). Renowned for exceptional psychological composure and deep tactical vision.",
         facts: [
             "Became the youngest Candidates Tournament winner in history at age 17.",
@@ -430,7 +441,8 @@ function findWorldChampionByAuthor(authorQuery) {
         kramnik: ['крамник', 'крамнік', 'kramnik'],
         carlsen: ['карлсен', 'carlsen'],
         ding: ['дин лижэнь', 'дін ліжень', 'ding liren'],
-        gukesh: ['гукеш', 'gukesh']
+        gukesh: ['гукеш', 'gukesh'],
+        sindarov: ['синдаров', 'сіндаров', 'sindarov']
     };
 
     const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
@@ -451,24 +463,28 @@ function findWorldChampionByAuthor(authorQuery) {
 let currentlyOpenChamp = null;
 
 function formatChampBookItem(filename, icon = '📄') {
+    const cached = (typeof window.findCachedBook === 'function') ? window.findCachedBook(filename) : null;
     const clean = filename.replace(/\.[^/.]+$/, '');
     const ext = filename.split('.').pop() || 'PDF';
-    const format = ext.toUpperCase();
+    const format = (cached && cached.format) ? cached.format.toUpperCase() : ext.toUpperCase();
 
-    let year = '';
-    const yearMatch = clean.match(/\((\d{4})\)/);
-    if (yearMatch) {
-        year = yearMatch[1];
+    let year = (cached && cached.year && cached.year !== '---') ? cached.year : '';
+    if (!year) {
+        const yearMatch = clean.match(/\((\d{4})\)/);
+        if (yearMatch) year = yearMatch[1];
     }
 
-    let title = clean;
-    let author = '';
-    const dashMatch = clean.match(/^(.*?)\s*[-—]\s*(.*)$/);
-    if (dashMatch) {
-        author = dashMatch[1].trim();
-        title = dashMatch[2].replace(/\(\d{4}\)/, '').trim();
-    } else {
-        title = clean.replace(/\(\d{4}\)/, '').trim();
+    let title = (cached && cached.title) ? cached.title : clean;
+    let author = (cached && cached.author) ? cached.author : '';
+
+    if (!cached) {
+        const dashMatch = clean.match(/^(.*?)\s*[-—]\s*(.*)$/);
+        if (dashMatch) {
+            author = dashMatch[1].trim();
+            title = dashMatch[2].replace(/\(\d{4}\)/, '').trim();
+        } else {
+            title = clean.replace(/\(\d{4}\)/, '').trim();
+        }
     }
 
     return `

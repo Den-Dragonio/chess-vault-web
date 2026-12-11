@@ -9,63 +9,63 @@ const CHESS_TOPICS = [
         title: 'Дебюти',
         icon: '♟️',
         subtitle: 'Теорія початків, захисти, гамбіти та системи розвитку',
-        keywords: ['дебют', 'начало', 'защит', 'гамбит', 'испанск', 'сицилианск', 'французск', 'каро-канн', 'староиндийск', 'английск', 'ферзев', 'открыт', 'полуоткрыт', 'цукерторт', 'филидор', 'шотландск', 'славянск', 'грюнфельд', 'каталонск', 'дебютн']
+        keywords: ['дебют', 'начало', 'защит', 'гамбит', 'испанск', 'сицилианск', 'французск', 'каро-канн', 'староиндийск', 'английск', 'ферзев', 'открыт', 'полуоткрыт', 'цукерторт', 'филидор', 'шотландск', 'славянск', 'грюнфельд', 'каталонск', 'дебютн', 'opening', 'openings', 'defence', 'defense', 'gambit', 'sicilian', 'benoni', 'reti', 'ruy lopez', 'petroff', 'scandinavian', 'scotch']
     },
     {
         id: 'mittelspiel',
         title: 'Мітельшпіль',
         icon: '⚔️',
         subtitle: 'Стратегія, тактика, комбінації, плани гри та атака',
-        keywords: ['миттельшпил', 'середин', 'тактик', 'комбинац', 'атак', 'план', 'стратеги', 'позицион', 'пешечн', 'взаимодейств', 'оценк', 'штурм', 'жертв', 'интуиция']
+        keywords: ['миттельшпил', 'середин', 'тактик', 'комбинац', 'атак', 'план', 'стратеги', 'позицион', 'пешечн', 'взаимодейств', 'оценк', 'штурм', 'жертв', 'интуиция', 'middlegame', 'strategy', 'positional', 'attack', 'sacrifice', 'pawn structure', 'dynamic chess', 'defend in chess']
     },
     {
         id: 'endgame',
         title: 'Ендшпіль',
         icon: '👑',
         subtitle: 'Теорія закінчень, техніка пішакових та фігурних фіналів',
-        keywords: ['эндшпил', 'окончан', 'финал', 'ладейн', 'ферзев', 'конев', 'слонов', 'endgame', 'ending', 'endings', 'rook endings', 'pawn endings']
+        keywords: ['эндшпил', 'окончан', 'финал', 'ладейн', 'ферзев', 'конев', 'слонов', 'endgame', 'ending', 'endings', 'rook endings', 'pawn endings', 'end game']
     },
     {
         id: 'etudes',
         title: 'Етюди та задачі',
         icon: '🧩',
         subtitle: 'Шахова композиція, етюди, краса гри та альбоми FIDE',
-        keywords: ['этюд', 'композиц', 'задач', 'albom fide', 'альбом фиде']
+        keywords: ['этюд', 'композиц', 'задач', 'albom fide', 'альбом фиде', 'puzzle', 'puzzles', 'checkmate', 'exercises', 'calculation', 'woodpecker', 'combinational', 'spectacular chess', 'chess problems']
     },
     {
         id: 'beginners',
         title: 'Для початківців',
         icon: '🐣',
         subtitle: 'Самовчителі, підручники, основи та перші кроки у грі',
-        keywords: ['самоучител', 'королевств', 'азбук', 'начинающ', 'первые шаг', 'школа', 'учебник', 'руководств', 'правила', 'ход за ходом']
+        keywords: ['самоучител', 'королевств', 'азбук', 'начинающ', 'первые шаг', 'школа', 'учебник', 'руководств', 'правила', 'ход за ходом', 'beginner', 'beginners', 'amateurs', 'teaches chess', 'for kids', 'easy guide', 'complete chessplayer', 'complete chess course', 'fundamentals']
     },
     {
         id: 'tournaments',
         title: 'Матчі та турніри',
         icon: '🏆',
         subtitle: 'Історичні чемпіонати світу, міжзональні та супертурніри',
-        keywords: ['турнир', 'матч', 'первенств', 'чемпионат', 'олимпиад', 'ноттингем', 'нью-йорк', 'амстердам', 'авро']
+        keywords: ['турнир', 'матч', 'первенств', 'чемпионат', 'олимпиад', 'ноттингем', 'нью-йорк', 'амстердам', 'авро', 'tournament', 'championship', 'interzonal', 'piatigorsky', 'yearbook', 'london 1980', 'us open']
     },
     {
         id: 'personal',
         title: 'Персоналії та партії',
         icon: '👤',
         subtitle: 'Вибрані партії великих гравців, життєвий шлях чемпіонів',
-        keywords: ['жизнь', 'творчеств', 'избранн', '100 партий', 'метеор', 'советские шахматисты', 'гроссмейстер', 'каспаров', 'карпов', 'фишер', 'алехин', 'ботвинник', 'таль', 'петросян', 'спасский', 'ласкер', 'капабланка', 'стейн']
+        keywords: ['жизнь', 'творчеств', 'избранн', '100 партий', 'метеор', 'советские шахматисты', 'гроссмейстер', 'каспаров', 'карпов', 'фишер', 'алехин', 'ботвинник', 'таль', 'петросян', 'спасский', 'ласкер', 'капабланка', 'стейн', 'predecessors', 'memorable games', 'great chess games', 'morphy', 'greatest chess games', 'silhouettes', 'grandmaster achievement']
     },
     {
         id: 'psychology',
         title: 'Психологія та мислення',
         icon: '🧠',
         subtitle: 'Психологічна підготовка, мислення та філософія гри',
-        keywords: ['психолог', 'мышлени', 'характер', 'философия']
+        keywords: ['психолог', 'мышлени', 'характер', 'философия', 'chess mind', 'zebras', 'deadly chess sins', 'amateur\'s mind', 'reassess your chess', 'think like a grandmaster', 'devious chess', 'deep blue', 'bullet chess', 'common chess mistakes', 'choose a chess move', 'chess analysis', 'learning from computers']
     },
     {
         id: 'magazines',
         title: 'Журнали та періодика',
         icon: '📰',
         subtitle: 'Періодичні видання: «64», «Шахматы в СССР», вісники',
-        keywords: ['64-', 'chess in ussr', 'chess(riga)', 'шахматы в ссср', 'шахматный бюллетень', 'бюллетен', 'альманах', 'журнал']
+        keywords: ['64-', 'chess in ussr', 'chess(riga)', 'шахматы в ссср', 'шахматный бюллетень', 'бюллетен', 'альманах', 'журнал', 'chess informant', 'new in chess', 'british chess magazine', 'american chess magazine']
     },
     {
         id: 'general',
@@ -120,7 +120,22 @@ function classifyBookTopic(book) {
         return book.topicId;
     }
 
-    // 1. Перевірка топіку з бази флешки (CHESS_COLLECTIONS_DATA)
+    // 1. Журнали (пріоритет над застарілим themeIndex)
+    if (isMagazineBook(book)) {
+        return 'magazines';
+    }
+
+    // 2. Психологія та мислення (пріоритет над legacy themeIndex)
+    if (['психолог', 'мышлени', 'мышление', 'мышлением', 'гений в шахматах'].some(k => raw.includes(k))) {
+        return 'psychology';
+    }
+
+    // 3. Ендшпіль (пріоритет над мітельшпілем та legacy themeIndex)
+    if (['эндшпил', 'окончан', 'ладейн', 'ферзев', 'конев', 'слонов', 'endgame', 'endings'].some(k => raw.includes(k)) && !['этюд', 'композиц', 'задач'].some(k => raw.includes(k))) {
+        return 'endgame';
+    }
+
+    // 4. Перевірка топіку з бази флешки (CHESS_COLLECTIONS_DATA)
     if (window.CHESS_COLLECTIONS_DATA && window.CHESS_COLLECTIONS_DATA.themeIndex) {
         const themeIndex = window.CHESS_COLLECTIONS_DATA.themeIndex;
         if (themeIndex[norm]) {
@@ -133,17 +148,7 @@ function classifyBookTopic(book) {
         }
     }
 
-    // 2. Журнали (пріоритет)
-    if (raw.startsWith('64-') || raw.includes('chess in ussr') || raw.includes('chess(riga)') || raw.includes('бюллетен') || raw.includes('альманах')) {
-        return 'magazines';
-    }
-
-    // 3. Ендшпіль (пріоритет над мітельшпілем)
-    if (['эндшпил', 'окончан', 'финал', 'ладейн', 'ферзев', 'конев', 'слонов', 'endgame', 'endings', 'ending'].some(k => raw.includes(k))) {
-        return 'endgame';
-    }
-
-    // 4. Ключові слова топіків
+    // 5. Ключові слова топіків
     for (const topic of CHESS_TOPICS) {
         if (topic.id === 'general' || topic.id === 'magazines' || topic.id === 'endgame') continue;
         if (topic.keywords.some(k => raw.includes(k))) {
@@ -445,7 +450,136 @@ const CHESS_AUTHOR_CANONICAL_MAP = {
     'макс эйве': 'Эйве Макс',
     'эстрин': 'Эстрин Яков',
     'юдович': 'Юдович Михаил',
-    'янса': 'Янса Властимил'
+    'янса': 'Янса Властимил',
+    // English / Latin -> canonical Cyrillic mappings (zero duplicate authors)
+    'alonso': 'Алонсо Мануэль',
+    'barden': 'Барден Леонард',
+    'blokh': 'Блох Максим',
+    'burgess': 'Берджесс Грэм',
+    'graham burgess': 'Берджесс Грэм',
+    'coello': 'Коэльо Рауль',
+    'csaba': 'Чаба',
+    'emms': 'Эммс Джон',
+    'john emms': 'Эммс Джон',
+    'fontarnau': 'Фонтарнау Хуан',
+    'franco': 'Франко Зенон',
+    'zenon franco': 'Франко Зенон',
+    'gillam': 'Гиллам Энтони',
+    'greif': 'Грейф Мартин',
+    'efstratios grivas': 'Гривас Эфстратиос',
+    'grivas': 'Гривас Эфстратиос',
+    'griwas': 'Гривас Эфстратиос',
+    'karsten müller': 'Мюллер Карстен',
+    'müller karsten': 'Мюллер Карстен',
+    'frank lamprecht': 'Лампрехт Франк',
+    'kasparov': 'Каспаров Гарри',
+    'garry kasparov': 'Каспаров Гарри',
+    'keene': 'Кин Реймонд',
+    'raymond keene': 'Кин Реймонд',
+    'nn': 'Збірники та інші',
+    'palliser': 'Паллисер Ричард',
+    'polgár': 'Полгар Ласло',
+    'polgar': 'Полгар Ласло',
+    'laszlo polgar': 'Полгар Ласло',
+    'reinfeld': 'Рейнфельд Фред',
+    'fred reinfeld': 'Рейнфельд Фред',
+    'speelman': 'Спилмен Джонатан',
+    'séneca': 'Сенека',
+    'seneca': 'Сенека',
+    'wilson': 'Уилсон Фред',
+    'albertson': 'Альбертсон Брюс',
+    'tarrash': 'Тарраш Зигберт',
+    'tarrasch': 'Тарраш Зигберт',
+    'neyshadt': 'Нейштадт Яков',
+    'neyshtadt': 'Нейштадт Яков',
+    'petrosyan': 'Петросян Тигран',
+    'petrosian': 'Петросян Тигран',
+    'bobby fischer': 'Фишер Роберт (Бобби)',
+    'fischer': 'Фишер Роберт (Бобби)',
+    'stuart margulies': 'Маргулис Стюарт',
+    'aron nimzowitsch': 'Нимцович Арон',
+    'nimzowitsch': 'Нимцович Арон',
+    'mikhail tal': 'Таль Михаил',
+    'tal': 'Таль Михаил',
+    'capablanca': 'Капабланка Хосе Рауль',
+    'jose raul capablanca': 'Капабланка Хосе Рауль',
+    'max euwe': 'Эйве Макс',
+    'euwe': 'Эйве Макс',
+    'anatoly karpov': 'Карпов Анатолий',
+    'karpov': 'Карпов Анатолий',
+    'david bronstein': 'Бронштейн Давид',
+    'bronstein': 'Бронштейн Давид',
+    'alexander kotov': 'Котов Александр',
+    'kotov': 'Котов Александр',
+    'irving chernev': 'Чернев Ирвинг',
+    'chernev': 'Чернев Ирвинг',
+    'yasser seirawan': 'Сейраван Яссер',
+    'seirawan': 'Сейраван Яссер',
+    'jonathan rowson': 'Роусон Джонатан',
+    'rowson': 'Роусон Джонатан',
+    'jesus de la villa': 'Де ла Вилья Хесус',
+    'de la villa': 'Де ла Вилья Хесус',
+    'alexei shirov': 'Широв Алексей',
+    'shirov': 'Широв Алексей',
+    'гельфанд': 'Гельфанд Борис',
+    'boris gelfand': 'Гельфанд Борис',
+    'gelfand': 'Гельфанд Борис',
+    'левитт': 'Левитт Джонатан',
+    'jonathan levitt': 'Левитт Джонатан',
+    'волокитин': 'Волокитин Андрей',
+    'andrei volokitin': 'Волокитин Андрей',
+    'грабинский': 'Грабинский Владимир',
+    'грабинский': 'Грабинский Владимир',
+    'vladimir grabinsky': 'Грабинский Владимир',
+    'шамкович': 'Шамкович Леонид',
+    'leonid shamkovich': 'Шамкович Леонид',
+    'яковлев': 'Яковлев Николай',
+    'nikolay yakovlev': 'Яковлев Николай',
+    'сакаев': 'Сакаев Константин',
+    'konstantin sakaev': 'Сакаев Константин',
+    'ланды': 'Ланда Константин',
+    'konstantin landa': 'Ланда Константин',
+    'богданов': 'Богданов Валентин',
+    'valentin bogdanov': 'Богданов Валентин',
+    'никитин': 'Никитин А.С.',
+    'оснос': 'Оснос В.В.',
+    'капенгут': 'Капенгут Альберт',
+    'хмельницкий': 'Хмельницкий Игорь',
+    'хмельницкий': 'Хмельницкий Игорь',
+    'игорь хмельницкий': 'Хмельницкий Игорь',
+    'jacob aagaard': 'Аагаард Якоб',
+    'aagaard': 'Аагаард Якоб',
+    'evgeny sveshnikov': 'Свешников Евгений',
+    'sveshnikov': 'Свешников Евгений',
+    'alexander panchenko': 'Панченко Александр',
+    'panchenko': 'Панченко Александр',
+    'drazen marovic': 'Марович Дражен',
+    'marovic': 'Марович Дражен',
+    'mihail marin': 'Марин Михаил',
+    'marin': 'Марин Михаил',
+    'andrew soltis': 'Солтис Эндрю',
+    'soltis': 'Солтис Эндрю',
+    'larry evans': 'Эванс Ларри',
+    'evans': 'Эванс Ларри',
+    'harry golombek': 'Голомбек Гарри',
+    'golombek': 'Голомбек Гарри',
+    'artur yusupov': 'Юсупов Артур',
+    'yusupov': 'Юсупов Артур',
+    'hikaru nakamura': 'Накамура Хикару',
+    'levy rozman': 'Розман Леви',
+    'zsuzsa polgar': 'Полгар Жужа',
+    'susan polgar': 'Полгар Жужа',
+    'peter romanovsky': 'Романовский Петр',
+    'ivan sokolov': 'Соколов Иван',
+    'jan timman': 'Тимман Ян',
+    'lev alburt': 'Альбурт Лев',
+    'reuben fine': 'Файн Ройбен',
+    'edmar mednis': 'Меднис Эдмар',
+    'yakov damsky': 'Дамский Яков',
+    'bill wall': 'Уолл Билл',
+    'ludek pachman': 'Пахман Людек',
+    'vladimir vukovic': 'Вукович Владимир',
+    'genna sosonko': 'Сосонко Геннадий'
 };
 
 function getBookAuthorClean(book) {
@@ -459,8 +593,20 @@ function getBookAuthorClean(book) {
     if (rawId.includes('chess(riga)') || rawId.includes('шахматы (рига)')) return 'Журнал «Шахматы» (Рига)';
     if (rawId.includes('шахматный бюллетень')) return 'Журнал «Шахматный бюллетень»';
     if (rawId.includes('шахматный вестник')) return 'Журнал «Шахматный вестник»';
-    if (rawId.includes('информатор') || rawId.includes('informant')) return 'Шахматный Информатор';
+    if (rawId.includes('british chess magazine') || author.toLowerCase().includes('british chess magazine')) return 'Журнал «British Chess Magazine»';
+    if (rawId.includes('american chess magazine') || author.toLowerCase().includes('american chess magazine')) return 'Журнал «American Chess Magazine»';
+    if (rawId.includes('new in chess') || rawId.includes('newinchess') || author.toLowerCase().includes('new in chess')) return 'Журнал «New In Chess»';
+    if (rawId.includes('информатор') || rawId.includes('informant') || author.toLowerCase().includes('информатор')) return 'Шахматный Информатор';
     if (rawId.includes('albom fide') || rawId.includes('альбом фиде') || author.toLowerCase().includes('albom fide')) return 'Альбомы ФИДЕ';
+
+    // 1b. Виправлення технічних/нестандартних імен у старому кеші
+    if (/^tarras?h\b/i.test(rawId) || /^tarras?h/i.test(author)) return 'Тарраш Зигберт';
+    if (/^(avro|wijk|linares|xxiii\s+шахматный)/i.test(author.toLowerCase())) return 'Турниры и матчи';
+    if (/^капенгут/i.test(author)) return 'Капенгут Альберт';
+    if (/^neyshtadt/i.test(author)) return 'Нейштадт Яков';
+    if (/^petrosyan/i.test(author)) return 'Петросян Тигран';
+    if (/^(выдающиеся шахматисты мира|стратегия(?: ч[ёе]рных полей)?|шахматы\.\s*(?:программа|методика))/i.test(author.trim())) return 'Збірники та інші';
+    if (author.trim().toUpperCase() === 'NN') return 'Збірники та інші';
 
     // 2. Якщо автора нема або '1 - Разное' / '---' -> пробуємо взяти з префіксу назви файлу
     if (!author || author === '1 - Разное' || author === '.' || author === '---' || author === 'Журналы и альманахи') {
@@ -870,7 +1016,9 @@ function isMagazineBook(b) {
     const raw = (b.id || b.title || '').toLowerCase();
     if (raw.startsWith('64-') || raw.includes('chess in ussr') || raw.includes('chess(riga)') ||
         raw.includes('шахматы в ссср') || raw.includes('шахматный бюллетень') || raw.includes('шахматный вестник') ||
-        raw.includes('шахматное время') || raw.includes('информатор') || raw.includes('альманах')) {
+        raw.includes('шахматное время') || raw.includes('информатор') || raw.includes('informant') ||
+        raw.includes('new in chess') || raw.includes('british chess magazine') || raw.includes('american chess magazine') ||
+        raw.includes('альманах')) {
         return true;
     }
     return false;

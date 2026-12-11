@@ -747,8 +747,22 @@ function getLocalizedNewsText(data, currentLang) {
     // Champions Gallery
     if (/Додано інтерактивну залу та повний список чемпіонів|World Chess Champions gallery added/i.test(rawText)) {
         return isEn
-            ? 'World Chess Champions gallery added! Explore all 22 official world champions from Wilhelm Steinitz to Ding Liren with rich biographies and facts.'
-            : 'Додано інтерактивну залу та повний список чемпіонів світу з шахів — від Вільгельма Стейніца до Дін Ліженя з біографіями та цікавими фактами!';
+            ? 'World Chess Champions gallery updated! Explore all 23 official world champions from Wilhelm Steinitz to Javokhir Sindarov with rich biographies and facts.'
+            : 'Оновлено залу чемпіонів світу з шахів — усі 23 чемпіони світу від Вільгельма Стейніца до Жавохіра Сіндарова з біографіями та фактами!';
+    }
+
+    // 2026 World Champion Javokhir Sindarov
+    if (/Жавохір Сіндаров|Javokhir Sindarov is crowned|19th World Chess Champion/i.test(rawText)) {
+        return isEn
+            ? '👑 New World Champion crowned! 21-year-old Javokhir Sindarov (Uzbekistan) defeated Gukesh Dommaraju 7½–5½ in Geneva to become the 19th World Chess Champion. Champions gallery updated!'
+            : '👑 Корона знайшла нового володаря! 21-річний Жавохір Сіндаров (Узбекистан) переміг Гукеша Доммараджу з рахунком 7½–5½ у Женеві та став 19-м чемпіоном світу. Залу чемпіонів оновлено!';
+    }
+
+    // 2026 Library Expansion (+5.23 GB)
+    if (/Масштабне розширення бібліотеки|Major library expansion/i.test(rawText)) {
+        return isEn
+            ? '📚 Major library expansion: added 259 verified chess books, Chess Informant volumes & British Chess Magazine issues (+5.23 GB)! Vault now holds 1,502 works (12.53 GB) with 212 popular author profiles.'
+            : '📚 Масштабне розширення бібліотеки: додано 259 верифікованих книг і випусків «Шахового Інформатора» та «British Chess Magazine» (+5.23 ГБ)! Фонд зріс до 1 502 видань (12.53 ГБ) та 212 профілів авторів.';
     }
 
     // Themes
@@ -779,14 +793,55 @@ function getLocalizedNewsText(data, currentLang) {
 function renderNewsList(docs) {
     const list = document.getElementById('news-list-dynamic');
     if (!list) return;
-    if (docs.length === 0) {
+    const currentLang = (window.i18n && window.i18n.currentLang) ? window.i18n.currentLang : (localStorage.getItem('chess_vault_lang') || 'en');
+
+    const entries = (docs || []).map(d => ({
+        id: d.id,
+        data: (typeof d.data === 'function' ? d.data() : d) || {}
+    }));
+    const existingIds = new Set(entries.map(e => e.id));
+
+    // Ensure headline December 2026 news display immediately even before Firestore seeding finishes
+    const pinnedFallbacks = [
+        {
+            id: 'library-expansion-2026',
+            data: {
+                text: '📚 Масштабне розширення бібліотеки: додано 259 верифікованих книг і випусків «Шахового Інформатора» та «British Chess Magazine» (+5.23 ГБ)! Фонд зріс до 1 502 видань (12.53 ГБ) та 212 профілів авторів.',
+                text_uk: '📚 Масштабне розширення бібліотеки: додано 259 верифікованих книг і випусків «Шахового Інформатора» та «British Chess Magazine» (+5.23 ГБ)! Фонд зріс до 1 502 видань (12.53 ГБ) та 212 профілів авторів.',
+                text_en: '📚 Major library expansion: added 259 verified chess books, Chess Informant volumes & British Chess Magazine issues (+5.23 GB)! Vault now holds 1,502 works (12.53 GB) with 212 popular author profiles.',
+                timestamp: { toDate: () => new Date('2026-12-11T10:05:00Z') },
+                type: 'system'
+            }
+        },
+        {
+            id: 'world-champion-sindarov-2026',
+            data: {
+                text: '👑 Корона знайшла нового володаря! 21-річний Жавохір Сіндаров (Узбекистан) переміг Гукеша Доммараджу з рахунком 7½–5½ у Женеві та став 19-м чемпіоном світу. Залу чемпіонів оновлено!',
+                text_uk: '👑 Корона знайшла нового володаря! 21-річний Жавохір Сіндаров (Узбекистан) переміг Гукеша Доммараджу з рахунком 7½–5½ у Женеві та став 19-м чемпіоном світу. Залу чемпіонів оновлено!',
+                text_en: '👑 New World Champion crowned! 21-year-old Javokhir Sindarov (Uzbekistan) defeated Gukesh Dommaraju 7½–5½ in Geneva to become the 19th World Chess Champion. Champions gallery updated!',
+                timestamp: { toDate: () => new Date('2026-12-11T10:00:00Z') },
+                type: 'system'
+            }
+        }
+    ];
+    pinnedFallbacks.forEach(item => {
+        if (!existingIds.has(item.id)) entries.unshift(item);
+    });
+
+    if (entries.length === 0) {
         const emptyText = (window.i18n && window.i18n.t) ? window.i18n.t('home_news_empty') : 'Новин поки немає...';
         list.innerHTML = `<div class="news-item"><p>${emptyText}</p></div>`;
         return;
     }
-    const currentLang = (window.i18n && window.i18n.currentLang) ? window.i18n.currentLang : (localStorage.getItem('chess_vault_lang') || 'en');
-    list.innerHTML = docs.map(d => {
-        const data = d.data() || {};
+
+    entries.sort((a, b) => {
+        const tA = a.data.timestamp && typeof a.data.timestamp.toDate === 'function' ? a.data.timestamp.toDate().getTime() : 0;
+        const tB = b.data.timestamp && typeof b.data.timestamp.toDate === 'function' ? b.data.timestamp.toDate().getTime() : 0;
+        return tB - tA;
+    });
+
+    list.innerHTML = entries.slice(0, 22).map(e => {
+        const data = e.data || {};
         const isDownload = data.type === 'download';
         const text = getLocalizedNewsText(data, currentLang);
         return `
@@ -800,6 +855,20 @@ function renderNewsList(docs) {
 // Сідуємо системні новини в Firestore (з фіксованими ID — не дублюються)
 async function seedSystemNews() {
     const systemNews = [
+        {
+            id: 'library-expansion-2026',
+            text: '📚 Масштабне розширення бібліотеки: додано 259 верифікованих книг і випусків «Шахового Інформатора» та «British Chess Magazine» (+5.23 ГБ)! Фонд зріс до 1 502 видань (12.53 ГБ) та 212 профілів авторів.',
+            text_uk: '📚 Масштабне розширення бібліотеки: додано 259 верифікованих книг і випусків «Шахового Інформатора» та «British Chess Magazine» (+5.23 ГБ)! Фонд зріс до 1 502 видань (12.53 ГБ) та 212 профілів авторів.',
+            text_en: '📚 Major library expansion: added 259 verified chess books, Chess Informant volumes & British Chess Magazine issues (+5.23 GB)! Vault now holds 1,502 works (12.53 GB) with 212 popular author profiles.',
+            date: new Date('2026-12-11T10:05:00Z')
+        },
+        {
+            id: 'world-champion-sindarov-2026',
+            text: '👑 Корона знайшла нового володаря! 21-річний Жавохір Сіндаров (Узбекистан) переміг Гукеша Доммараджу з рахунком 7½–5½ у Женеві та став 19-м чемпіоном світу. Залу чемпіонів оновлено!',
+            text_uk: '👑 Корона знайшла нового володаря! 21-річний Жавохір Сіндаров (Узбекистан) переміг Гукеша Доммараджу з рахунком 7½–5½ у Женеві та став 19-м чемпіоном світу. Залу чемпіонів оновлено!',
+            text_en: '👑 New World Champion crowned! 21-year-old Javokhir Sindarov (Uzbekistan) defeated Gukesh Dommaraju 7½–5½ in Geneva to become the 19th World Chess Champion. Champions gallery updated!',
+            date: new Date('2026-12-11T10:00:00Z')
+        },
         { 
             id: 'playlists-feature-added',
             text: 'Додано власні плейлисти! Створюйте тематичні списки книг, зберігайте «Читати потім» та «Улюблені» на сторінці профілю.',
@@ -830,9 +899,9 @@ async function seedSystemNews() {
         },
         { 
             id: 'champions-gallery-added', 
-            text: 'Додано інтерактивну залу та повний список чемпіонів світу з шахів — від Вільгельма Стейніца до Дін Ліженя з біографіями та цікавими фактами!',
-            text_uk: 'Додано інтерактивну залу та повний список чемпіонів світу з шахів — від Вільгельма Стейніца до Дін Ліженя з біографіями та цікавими фактами!',
-            text_en: 'World Chess Champions gallery added! Explore all 22 official world champions from Wilhelm Steinitz to Ding Liren with rich biographies and facts.',
+            text: 'Оновлено залу чемпіонів світу з шахів — усі 23 чемпіони світу від Вільгельма Стейніца до Жавохіра Сіндарова з біографіями та фактами!',
+            text_uk: 'Оновлено залу чемпіонів світу з шахів — усі 23 чемпіони світу від Вільгельма Стейніца до Жавохіра Сіндарова з біографіями та фактами!',
+            text_en: 'World Chess Champions gallery updated! Explore all 23 official world champions from Wilhelm Steinitz to Javokhir Sindarov with rich biographies and facts.',
             date: new Date('2026-02-25T12:00:00Z') 
         },
         { 

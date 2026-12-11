@@ -5,10 +5,31 @@
 
 const WORLD_CHAMPIONS_DATA = [
   {
+    "id": "sindarov",
+    "number": 19,
+    "name": "Жавохір Сіндаров",
+    "years": "2026 — дотепер",
+    "portrait": "img/champions/sindarov.jpg",
+    "bio": "19-й чемпіон світу. Перший в історії класичний чемпіон світу з Узбекистану. У матчі за світову корону 2026 року в Женеві (Колоні) переміг чинного чемпіона Гукеша Доммараджу з рахунком 7½–5½, достроково оформивши титул у 13-й партії.",
+    "facts": [
+      "На шляху до матчу виграв Кубок світу ФІДЕ 2025 (обігравши Вей І у фіналі) та Турнір претендентів 2026; женевський фінал став наймолодшим в історії за сумарним віком учасників.",
+      "Вирішальний удар завдав 8 грудня 2026 року в день свого 21-річчя, перемігши чорними в 12-й партії, а 10 грудня втримав нічию в 13-й партії.",
+      "Отримав звання гросмейстера у 2018 році у віці 12 років і 10 місяців та двічі приводив збірну Узбекистану до золота Шахової олімпіади (2022, 2026)."
+    ],
+    "authorBooksCount": 0,
+    "aboutBooksCount": 0,
+    "authorBooks": [],
+    "aboutBooks": [],
+    "country": "Узбекистан",
+    "flag": "🇺🇿",
+    "peakElo": 2782,
+    "peakEloDisplay": "2782"
+  },
+  {
     "id": "gukesh",
     "number": 18,
     "name": "Гукеш Доммараджу",
-    "years": "2024 — дотепер",
+    "years": "2024 — 2026",
     "portrait": "img/champions/gukesh.jpg",
     "bio": "18-й чемпіон світу. Наймолодший володар світової шахової корони в історії (18 років, Сінгапур 2024). Відомий незламною психологічною витримкою та глибоким тактичним баченням.",
     "facts": [
@@ -56,10 +77,11 @@ const WORLD_CHAMPIONS_DATA = [
       "Перший в історії шахіст, який одночасно володів світовими коронами у класиці, рапіді та бліці."
     ],
     "authorBooksCount": 0,
-    "aboutBooksCount": 1,
+    "aboutBooksCount": 2,
     "authorBooks": [],
     "aboutBooks": [
-      "Михальчишин,Стецко - Магнус Карлсен.60 партий лидера современных шахмат,2011.djvu"
+      "Михальчишин,Стецко - Магнус Карлсен.60 партий лидера современных шахмат,2011.djvu",
+      "exp_190_chess_book_fighting_chess_with_magnus_carlsen.pdf"
     ],
     "country": "Норвегія",
     "flag": "🇳🇴",
@@ -264,8 +286,8 @@ const WORLD_CHAMPIONS_DATA = [
       "Виграв понад 160 міжнародних турнірів найвищого рангу — рекорд серед усіх шахістів.",
       "Провів із Каспаровим 5 епічних чемпіонських матчів (144 партії)."
     ],
-    "authorBooksCount": 37,
-    "aboutBooksCount": 12,
+    "authorBooksCount": 38,
+    "aboutBooksCount": 13,
     "authorBooks": [
       "Батуринский,Карпов - На шахматном Олимпе.djvu",
       "Карпов - 50 миниатюр чемпионов мира (1986).djvu",
@@ -303,7 +325,8 @@ const WORLD_CHAMPIONS_DATA = [
       "Карпов, Гик - Шахматный калейдоскоп (1981).djvu",
       "Карпов, Мацукевич - Оценка позиции и план (1999).djvu",
       "Карпов, Подгаец - Защита Каро-Канн.Гамбитная и закрытая системы (2006).djvu",
-      "Карпов,Калиниченко - Начальный курс дебютов.том1,2007.djvu"
+      "Карпов,Калиниченко - Начальный курс дебютов.том1,2007.djvu",
+      "exp_110_chess_book_miniatures_from_the_world_champions_1985_by_anatoly_karpov.pdf"
     ],
     "aboutBooks": [
       "Ботвинник--Три матча Анатолия Карпова,1975.djvu",
@@ -317,7 +340,8 @@ const WORLD_CHAMPIONS_DATA = [
       "Каспаров - Великое противостояние.Мои поединки с Анатолием Карповым.1975-1985,2008.djvu",
       "Каспаров - Великое противостояние.Мои поединки с Анатолием Карповым.1986-1987,2009.djvu",
       "Каспаров - Великое противостояние.Мои поединки с Анатолием Карповым.1986-1987.pdf",
-      "Каспаров--MGP-5. Карпов и Корчной,2006.djvu"
+      "Каспаров--MGP-5. Карпов и Корчной,2006.djvu",
+      "exp_130_chess_book_karpov_s_collected_games_1975_by_david_levy.pdf"
     ],
     "country": "СРСР",
     "flag": "img/flags/ussr.svg",
@@ -335,8 +359,8 @@ const WORLD_CHAMPIONS_DATA = [
       "Очолював світовий рейтинг рекордні 255 місяців (понад 20 років).",
       "Зіграв історичні матчі проти суперкомп'ютера IBM Deep Blue у 1996 та 1997 роках."
     ],
-    "authorBooksCount": 26,
-    "aboutBooksCount": 15,
+    "authorBooksCount": 31,
+    "aboutBooksCount": 17,
     "authorBooks": [
       "Г. Каспаров - Мои великие предшественники 1.pdf",
       "Г. Каспаров - Мои великие предшественники 2.pdf",
@@ -363,7 +387,12 @@ const WORLD_CHAMPIONS_DATA = [
       "Каспаров - Великое противостояние.Мои поединки с Анатолием Карповым.1986-1987.pdf",
       "Каспаров - Дебютная революция 70х.djvu",
       "Каспаров Г.К., Никитин А.С. - Сицилианская защита. Схевенинген, 1984.djvu",
-      "Каспаров, Никитин - Сицилианская защита.Схевенинген (1984).djvu"
+      "Каспаров, Никитин - Сицилианская защита.Схевенинген (1984).djvu",
+      "exp_022_my_system_garry_kasparov_on_my_great_predecessors_part_1_garry_kasparov_.pdf",
+      "exp_023_my_system_my_great_predecessors_2_kasparov_garry_z_library_sk_1lib_sk_z_.pdf",
+      "exp_024_my_system_my_great_predecessors_3_kasparov_garry_z_library_sk_1lib_sk_z_.pdf",
+      "exp_025_my_system_my_great_predecessors_4_kasparov_garry_z_library_sk_1lib_sk_z_.pdf",
+      "exp_026_my_system_garry_kasparov_on_my_great_predecessors_part_5_garry_kasparov_.pdf"
     ],
     "aboutBooks": [
       "2005_Kasparov_MGP_Vol_2_RUS.djvu",
@@ -380,7 +409,9 @@ const WORLD_CHAMPIONS_DATA = [
       "Каспаров--MGP-2.от Эйве до Таля,2005.djvu",
       "Каспаров--MGP-3,от Петросяна до Спасского,2005.djvu",
       "Каспаров--MGP-4.Фишер и звёзды запада,2005.djvu",
-      "Каспаров--MGP-5. Карпов и Корчной,2006.djvu"
+      "Каспаров--MGP-5. Карпов и Корчной,2006.djvu",
+      "exp_191_chess_book_garry_kasparov_s_greatest_chess_games_volume_1_gnv64.pdf",
+      "exp_192_chess_book_garry_kasparov_s_greatest_chess_games_volume_2_gnv64.pdf"
     ],
     "country": "СРСР",
     "flag": "img/flags/ussr.svg",
@@ -398,8 +429,8 @@ const WORLD_CHAMPIONS_DATA = [
       "На шляху до титулу розгромив претендентів Тайманова і Ларсена із нечуваним сухим рахунком 6:0.",
       "Винайшов шаховий годинник із додаванням часу (контроль Фішера) та шахи Fischer Random (Chess960)."
     ],
-    "authorBooksCount": 10,
-    "aboutBooksCount": 17,
+    "authorBooksCount": 12,
+    "aboutBooksCount": 19,
     "authorBooks": [
       "744 партии Бобби Фишера - Том 1 (1993).djvu",
       "744 партии Бобби Фишера - Том 2 (1993).djvu",
@@ -410,7 +441,9 @@ const WORLD_CHAMPIONS_DATA = [
       "Фишер - мои 60 памятных матчей.djvu",
       "Фишер - Мои 60 памятных партий (1972).djvu",
       "Фишер Р. Д. - Бобби Фишер учит играть в шахматы - 1991.pdf",
-      "Фишер Роберт - Фишер учит играть в шахматы,1990.djvu"
+      "Фишер Роберт - Фишер учит играть в шахматы,1990.djvu",
+      "exp_000_my_system_bobby_fischer_teaches_chess_bobby_fischer_bobby_fischer_and_st.pdf",
+      "exp_028_my_system_my_60_memorable_games_bobby_fischer.pdf"
     ],
     "aboutBooks": [
       "744 партии Бобби Фишера т.2,1993.djvu",
@@ -429,7 +462,9 @@ const WORLD_CHAMPIONS_DATA = [
       "Каспаров--MGP-4.Фишер и звёзды запада,2005.djvu",
       "Меднис - Как побеждали Бобби Фишера (1981).djvu",
       "Самиздат  Сборник комбинаций 2003-2007 г.г. с доп. комбинациями Р.Фишера (С).djvu",
-      "Тайманов - Я был жертвой Фишера,1993.djvu"
+      "Тайманов - Я был жертвой Фишера,1993.djvu",
+      "exp_034_introducti_the_unknown_bobby_fischer_1999.pdf",
+      "exp_146_chess_book_three_days_with_bobby_fischer_and_other_essays_2003_by_lev_al.pdf"
     ],
     "country": "США",
     "flag": "🇺🇸",
@@ -516,7 +551,7 @@ const WORLD_CHAMPIONS_DATA = [
       "Суперники стверджували, що він гіпнотизував їх за дошкою пронизливим поглядом.",
       "Залишався неперевершеним віртуозом бліцу до останніх днів свого життя."
     ],
-    "authorBooksCount": 7,
+    "authorBooksCount": 11,
     "aboutBooksCount": 23,
     "authorBooks": [
       "Лилиенталь - Жизнь-шахматам (1969).djvu",
@@ -525,7 +560,11 @@ const WORLD_CHAMPIONS_DATA = [
       "Таль, Дамский - Компоненты успеха (2005).djvu",
       "Таль,Дамский - Компоненты успеха,2005.djvu",
       "Таль - Матч Ботвинник-Таль (1961).djvu",
-      "Таль, Дамский - В огонь атаки (1978).djvu"
+      "Таль, Дамский - В огонь атаки (1978).djvu",
+      "exp_014_my_system_life_and_games_of_mikhail_tal_mikhail_tal.pdf",
+      "exp_150_chess_book_attack_with_mikhail_tal_by_mikhail_tal_iakov_damsky.pdf",
+      "exp_157_chess_book_study_chess_with_tal_by_mikhail_tal_alexander_koblencs.pdf",
+      "exp_158_chess_book_tals_winning_chess_combinations.pdf"
     ],
     "aboutBooks": [
       "Кириллов - Михаил Таль.Т.3 - Творчество 1968-1973 (1998).djvu",
@@ -697,14 +736,15 @@ const WORLD_CHAMPIONS_DATA = [
       "Проявив залізну мужність як президент ФІДЕ, домігшись проведення матчу Спаський — Фішер 1972 року.",
       "Автор класичних шахових підручників, за якими навчалися цілі покоління майстрів."
     ],
-    "authorBooksCount": 5,
+    "authorBooksCount": 6,
     "aboutBooksCount": 10,
     "authorBooks": [
       "Эйве - Учебник шахматной игры (2003).djvu",
       "Эйве - Учебник шахматной игры,2003.djvu",
       "Эйве,Принс - Баловень Каиссы (1990).djvu",
       "Эйве - Стратегия и тактика, 2002.djvu",
-      "Эйве - Стратегия и тактика. Курс шахматных лекций (2002).djvu"
+      "Эйве - Стратегия и тактика. Курс шахматных лекций (2002).djvu",
+      "exp_138_chess_book_strategy_and_tactics_in_chess_1973_by_max_euwe.pdf"
     ],
     "aboutBooks": [
       "Макс Эйве,1979.djvu",
@@ -789,8 +829,8 @@ const WORLD_CHAMPIONS_DATA = [
       "Навчився грати в 4 роки, просто спостерігаючи за батьком, одразу вказавши йому на помилку.",
       "Практично не читав дебютних книг, покладаючись на свою надприродну інтуїцію."
     ],
-    "authorBooksCount": 7,
-    "aboutBooksCount": 19,
+    "authorBooksCount": 8,
+    "aboutBooksCount": 20,
     "authorBooks": [
       "Капабланка - Моя шахматная карьера (1926).djvu",
       "Капабланка - Моя шахматная карьера,1926.djvu",
@@ -798,7 +838,8 @@ const WORLD_CHAMPIONS_DATA = [
       "Капабланка - последние шахматные лекции.pdf",
       "Капабланка - Последние шахматные лекции 1977.djvu",
       "Капабланка - учебник шахматной игры.pdf",
-      "Капабланка Хосе-Рауль - Учебник шахматной игры,  2001.djvu"
+      "Капабланка Хосе-Рауль - Учебник шахматной игры,  2001.djvu",
+      "exp_004_my_system_chess_fundamentals_jose_raul_capablanca.pdf"
     ],
     "aboutBooks": [
       "Капабланка. 1901-1921,(2006).djvu",
@@ -819,7 +860,8 @@ const WORLD_CHAMPIONS_DATA = [
       "Сизоненко - Капабланка. Встречи с Россией (1988).djvu",
       "Сосонко - Я знал Капабланку,2001.djvu",
       "Эйве,Принс--Баловень Каиссы Х.Р. Капабланка (1888-1942),1990.djvu",
-      "Эм.Ласкер - Мой матч с Капабланкой (1925).djvu"
+      "Эм.Ласкер - Мой матч с Капабланкой (1925).djvu",
+      "exp_184_chess_book_capablanca_s_hundred_best_games_of_chess.pdf"
     ],
     "country": "Куба",
     "flag": "🇨🇺",
