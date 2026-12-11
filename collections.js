@@ -1278,8 +1278,8 @@ function renderStatsDashboard() {
                         </strong>
                         <span>
                             ${isEn
-                                ? '«64 Chess Review», «Chess in USSR», «Chess» (Riga), informators, and almanacs are grouped in their own collection and do not compete in individual author rankings.'
-                                : '«64-Шахматное обозрение», «Шахматы в СССР», «Шахматы» (Рига), інформатори та альманахи винесені в окрему касту і не змагаються з персональними авторами книг.'}
+            ? '«64 Chess Review», «Chess in USSR», «Chess» (Riga), informators, and almanacs are grouped in their own collection and do not compete in individual author rankings.'
+            : '«64-Шахматное обозрение», «Шахматы в СССР», «Шахматы» (Рига), інформатори та альманахи винесені в окрему касту і не змагаються з персональними авторами книг.'}
                         </span>
                     </div>
                     <button type="button" class="collection-back-btn magazines-banner-btn" onclick="openTopic('magazines')">
