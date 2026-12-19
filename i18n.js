@@ -137,6 +137,12 @@ const I18N_TRANSLATIONS = {
         modal_close: "Close",
 
         // Champions (champions.js)
+        champ_tab_classical: "Classical",
+        champ_tab_rapid: "Rapid",
+        champ_tab_blitz: "Blitz",
+        champ_tab_bullet: "Bullet",
+        champ_tab_fischer: "Fischer Random",
+        champ_timeline_title: "Career Chronology",
         champ_pill_author: "{count} author",
         champ_pill_about: "{count} about",
         champ_years: "Years",
@@ -387,6 +393,12 @@ const I18N_TRANSLATIONS = {
         modal_close: "Закрити",
 
         // Champions (champions.js)
+        champ_tab_classical: "Класика",
+        champ_tab_rapid: "Рапід",
+        champ_tab_blitz: "Бліц",
+        champ_tab_bullet: "Куля",
+        champ_tab_fischer: "Шахи Фішера",
+        champ_timeline_title: "Хронологія кар’єри",
         champ_pill_author: "{count} авт.",
         champ_pill_about: "{count} про нього",
         champ_years: "Роки",
@@ -613,33 +625,30 @@ const i18n = {
         return dateStr;
     },
 
-    translatePage() {
-        // Elements with data-i18n
-        document.querySelectorAll('[data-i18n]').forEach(el => {
+    translateContainer(root) {
+        if (!root || !root.querySelectorAll) return;
+        root.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if (key) {
                 el.textContent = this.t(key);
             }
         });
 
-        // Elements with data-i18n-html
-        document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        root.querySelectorAll('[data-i18n-html]').forEach(el => {
             const key = el.getAttribute('data-i18n-html');
             if (key) {
                 el.innerHTML = this.t(key);
             }
         });
 
-        // Placeholders
-        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        root.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
             const key = el.getAttribute('data-i18n-placeholder');
             if (key) {
                 el.placeholder = this.t(key);
             }
         });
 
-        // Titles / Aria-labels
-        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        root.querySelectorAll('[data-i18n-title]').forEach(el => {
             const key = el.getAttribute('data-i18n-title');
             if (key) {
                 el.title = this.t(key);
@@ -647,12 +656,17 @@ const i18n = {
             }
         });
 
-        document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+        root.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
             const key = el.getAttribute('data-i18n-aria-label');
             if (key) {
                 el.setAttribute('aria-label', this.t(key));
             }
         });
+    },
+
+    translatePage() {
+        document.documentElement.lang = this.currentLang;
+        this.translateContainer(document);
 
         // Update nav quick language switch button if present
         document.querySelectorAll('.lang-switcher-toggle').forEach(btn => {

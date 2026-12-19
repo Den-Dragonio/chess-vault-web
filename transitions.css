@@ -1,0 +1,57 @@
+/* ============================================
+   CHESS VAULT — CROSS-DOCUMENT VIEW TRANSITIONS
+   Smooth zero-jitter page navigation & pinned header
+   ============================================ */
+
+@view-transition {
+    navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+}
+
+.main-header {
+    view-transition-name: main-header;
+}
+
+::view-transition-group(main-header) {
+    animation: none;
+}
+
+::view-transition-old(main-header),
+::view-transition-new(main-header) {
+    animation-duration: 0.12s;
+    animation-timing-function: ease-out;
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(main-header):not(:only-child) {
+    opacity: 0;
+    animation: none;
+}
+
+::view-transition-new(main-header):not(:only-child) {
+    opacity: 1;
+    animation: none;
+}
+
+::view-transition-old(root) {
+    animation: cvRootOut 0.11s ease-out both;
+}
+
+::view-transition-new(root) {
+    animation: cvRootIn 0.14s ease-out both;
+}
+
+@keyframes cvRootOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes cvRootIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}

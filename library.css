@@ -58,18 +58,20 @@ body.library-page {
     left: 0;
     width: 100%;
     height: 70px;
-    background: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.45);
     backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     z-index: 1000;
     display: flex;
     justify-content: center;
     align-items: center;
+    contain: layout style;
 }
 
 .nav-menu {
     display: flex;
-    gap: 40px;
+    gap: 50px;
     align-items: center;
 }
 
@@ -77,10 +79,13 @@ body.library-page {
 .dropbtn {
     text-decoration: none;
     color: #444;
-    font-size: 1.2rem;
-    transition: 0.3s ease;
+    font-size: 1.3rem;
+    line-height: 1.25;
+    transition: transform 0.25s ease, color 0.2s ease;
     cursor: pointer;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
 }
 
 .nav-menu a:hover,
@@ -861,8 +866,13 @@ body.library-page {
 
     /* Приховування виходу з хедера в мобільній версії */
     body.user-logged-in .auth-tab-wrap,
-    .auth-tab-wrap.logged-in {
+    .auth-tab-wrap.logged-in,
+    html.auth-hint-in .auth-tab-wrap {
         display: none !important;
+    }
+
+    .nav-admin-tab .nav-icon {
+        margin-right: 0 !important;
     }
 
     .nav-icon {

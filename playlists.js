@@ -50,31 +50,9 @@ function plGetAccountLabel(user) {
 
 function plUpdateSyncBadgeUI() {
     const badge = document.getElementById('pl-sync-badge');
-    if (!badge) return;
-    const u = plGetUser();
-    const isEn = plIsEn();
-    if (!u || !u.uid) {
+    if (badge) {
         badge.style.display = 'none';
-        return;
-    }
-    badge.style.display = 'inline-flex';
-    const st = _plSyncStatusByUid[u.uid] || { state: _plCloudSyncedUids.has(u.uid) ? 'synced' : 'syncing', error: '' };
-    const acc = plGetAccountLabel(u);
-    badge.classList.remove('is-syncing', 'is-synced', 'is-error');
-
-    if (st.state === 'syncing') {
-        badge.classList.add('is-syncing');
-        badge.textContent = isEn ? `🔄 Syncing (${acc})...` : `🔄 Синхронізація (${acc})...`;
-        badge.title = '';
-    } else if (st.state === 'error') {
-        badge.classList.add('is-error');
-        const shortErr = String(st.error || 'Error').slice(0, 42);
-        badge.textContent = isEn ? `⚠️ Sync retry (${shortErr})` : `⚠️ Помилка хмари • Повторити`;
-        badge.title = st.error || 'Click to retry Firestore sync';
-    } else {
-        badge.classList.add('is-synced');
-        badge.textContent = isEn ? `☁️ Synced (${acc})` : `☁️ Хмара (${acc})`;
-        badge.title = isEn ? 'Click to refresh playlists from cloud' : 'Натисніть, щоб оновити плейлисти з хмари';
+        badge.textContent = '';
     }
 }
 
@@ -918,7 +896,6 @@ function plRenderProfileHTML() {
                 <h2 class="pl-shelf-title">${titleText}</h2>
                 <p class="pl-shelf-subtitle">${subtitleText}</p>
             </div>
-            <button type="button" class="pl-sync-badge" id="pl-sync-badge" onclick="plForceCloudSync()" style="display:none;"></button>
         </div>
 
         <div class="pl-shelf-wrapper">

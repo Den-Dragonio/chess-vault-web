@@ -178,12 +178,15 @@ body::-webkit-scrollbar {
     left: 0;
     width: 100%;
     height: 70px;
-    background: rgba(255, 255, 255, 0.4);
-    backdrop-filter: blur(10px);
-    z-index: 100;
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    z-index: 1000;
     display: flex;
     justify-content: center;
     align-items: center;
+    contain: layout style;
 }
 
 .nav-menu {
@@ -197,8 +200,12 @@ body::-webkit-scrollbar {
     text-decoration: none;
     color: #444;
     font-size: 1.3rem;
-    transition: 0.3s;
+    line-height: 1.25;
+    transition: transform 0.25s ease, color 0.2s ease;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
 }
 
 .nav-menu a:hover {
@@ -892,8 +899,13 @@ input:focus {
 
     /* Приховування виходу з хедера в мобільній версії */
     body.user-logged-in .auth-tab-wrap,
-    .auth-tab-wrap.logged-in {
+    .auth-tab-wrap.logged-in,
+    html.auth-hint-in .auth-tab-wrap {
         display: none !important;
+    }
+
+    .nav-admin-tab .nav-icon {
+        margin-right: 0 !important;
     }
 
     .nav-icon {
@@ -1324,7 +1336,7 @@ html.dark html {
 }
 
 html.dark .main-header {
-    background: rgba(12, 12, 20, 0.75);
+    background: rgba(12, 12, 20, 0.82);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 

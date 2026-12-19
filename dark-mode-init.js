@@ -12,18 +12,25 @@
         }
 
         function applyTheme(theme) {
+            var isDark = false;
             if (theme === 'dark') {
+                isDark = true;
                 document.documentElement.classList.add('dark');
                 document.documentElement.classList.remove('light');
             } else if (theme === 'light') {
                 document.documentElement.classList.remove('dark');
                 document.documentElement.classList.add('light');
             } else if (prefersDark.matches) {
+                isDark = true;
                 document.documentElement.classList.add('dark');
                 document.documentElement.classList.remove('light');
             } else {
                 document.documentElement.classList.remove('dark');
                 document.documentElement.classList.add('light');
+            }
+            var themeMeta = document.querySelector('meta[name="theme-color"]');
+            if (themeMeta) {
+                themeMeta.setAttribute('content', isDark ? '#0d0d14' : '#ffffff');
             }
         }
 
@@ -81,12 +88,43 @@
 
         window.setAuthHint = function (user, isAdmin) {
             if (user) {
+                var displayName = user.displayName || (user.email ? user.email.split('@')[0] : '');
                 localStorage.setItem('cv_auth_hint', isAdmin ? 'admin' : 'user');
+                if (displayName) {
+                    localStorage.setItem('cv_auth_name', displayName);
+                }
                 document.documentElement.classList.add('auth-hint-in');
                 document.documentElement.classList.toggle('auth-hint-admin', !!isAdmin);
             } else {
                 localStorage.removeItem('cv_auth_hint');
+                localStorage.removeItem('cv_auth_name');
                 document.documentElement.classList.remove('auth-hint-in', 'auth-hint-admin');
+            }
+        };
+
+        window.applyHeaderAuthHintSync = function () {
+            var headerEl = document.querySelector('.main-header');
+            var h = localStorage.getItem('cv_auth_hint');
+            var cachedName = localStorage.getItem('cv_auth_name');
+            var accBtn = document.getElementById('acc-btn');
+            var authTabWrap = accBtn ? accBtn.closest('.auth-tab-wrap') : null;
+
+            if (h === 'user' || h === 'admin') {
+                if (authTabWrap) authTabWrap.classList.add('logged-in');
+                if (accBtn && cachedName) {
+                    accBtn.textContent = '';
+                    var labelSpan = document.createElement('span');
+                    labelSpan.className = 'nav-text nav-text-desktop';
+                    labelSpan.textContent = '👤 ' + cachedName;
+                    var arrowSpan = document.createElement('span');
+                    arrowSpan.className = 'nav-arrow';
+                    arrowSpan.textContent = ' ▾';
+                    accBtn.appendChild(labelSpan);
+                    accBtn.appendChild(arrowSpan);
+                }
+            }
+            if (headerEl && window.i18n && typeof window.i18n.translateContainer === 'function') {
+                window.i18n.translateContainer(headerEl);
             }
         };
 
@@ -94,9 +132,10 @@
         bootCss.setAttribute('data-cv-boot', '1');
         bootCss.textContent = [
             '.main-header{opacity:1!important;visibility:visible!important;}',
-            'html.auth-hint-in #nav-my-account{display:flex!important;}',
-            'html.auth-hint-admin #nav-admin-link{display:flex!important;}',
-            'html.dark .main-header{background:rgba(12,12,20,.92);}'
+            '@media(min-width:769px){html.auth-hint-in #nav-my-account{display:inline-flex!important;}html.auth-hint-admin #nav-admin-link{display:inline-flex!important;}}',
+            '@media(max-width:768px){html.auth-hint-in #nav-my-account{display:flex!important;}html.auth-hint-admin #nav-admin-link{display:flex!important;}html.auth-hint-in .auth-tab-wrap{display:none!important;}}',
+            'html.dark,html.dark body{background:#0d0d14!important;color:#d8d8e4;}',
+            'html.dark .main-header{background:rgba(18,18,28,.95);border-bottom-color:rgba(255,255,255,.08);box-shadow:0 4px 25px rgba(0,0,0,.4);}'
         ].join('');
         document.documentElement.appendChild(bootCss);
     } catch (e) { /* silent fail */ }

@@ -137,6 +137,20 @@ rules_version = '2';
 //   - pages: int | null (optional, 0..50000)
 //   - authorBio: string | null (optional, max 10000 chars)
 //
+// Collection: chesscom_poll_votes
+// Document ID: {voteId} (lowercased Chess.com username, 1..40 chars, matching ^[a-z0-9_-]{1,40}$)
+// Fields:
+//   - username: string (required, 1..40 chars) - Chess.com display username
+//   - usernameLower: string (required, must equal {voteId}) - lowercased Chess.com username
+//   - rating: int (required, 100..4000) - verified or selected Chess.com rating
+//   - tier: string (required, in ['beginner', 'intermediate', 'advanced', 'expert', 'master']) - skill tier
+//   - verified: bool (required) - whether rating was verified via Chess.com API
+//   - bestMode: string (optional, in ['rapid', 'blitz', 'bullet', 'manual']) - rating time-control mode
+//   - apiPeakRating: int | null (optional, 100..4000 if non-null) - peak rating from Chess.com API
+//   - vaultUid: string | null (optional, must equal request.auth.uid if non-null) - linked Chess Vault user UID
+//   - vaultUsername: string | null (optional, max 64 chars) - linked Chess Vault display username
+//   - updatedAt: timestamp (required) - vote submission/update timestamp
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -409,6 +423,40 @@ service cloud.firestore {
         isOptionalNullableString(data, 'authorBio', 10000);
     }
 
+    function isValidChesscomPollVote(data, voteId) {
+      let allowed = [
+        'username', 'usernameLower', 'rating', 'tier', 'verified',
+        'bestMode', 'apiPeakRating', 'vaultUid', 'vaultUsername', 'updatedAt'
+      ];
+      let required = [
+        'username', 'usernameLower', 'rating', 'tier', 'verified', 'updatedAt'
+      ];
+      return voteId.matches('^[a-z0-9_-]{1,40}$') &&
+        hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.username is string && data.username.size() >= 1 && data.username.size() <= 40 &&
+        data.usernameLower is string && data.usernameLower == voteId &&
+        data.rating is int && data.rating >= 100 && data.rating <= 4000 &&
+        data.tier is string && data.tier in ['beginner', 'intermediate', 'advanced', 'expert', 'master'] &&
+        data.verified is bool &&
+        data.updatedAt is timestamp &&
+        (!('bestMode' in data) || (
+          data.bestMode is string &&
+          data.bestMode in ['rapid', 'blitz', 'bullet', 'manual']
+        )) &&
+        (!('apiPeakRating' in data) || data.apiPeakRating == null || (
+          data.apiPeakRating is int &&
+          data.apiPeakRating >= 100 &&
+          data.apiPeakRating <= 4000
+        )) &&
+        (!('vaultUid' in data) || data.vaultUid == null || (
+          isAuthenticated() &&
+          data.vaultUid is string &&
+          data.vaultUid == request.auth.uid
+        )) &&
+        isOptionalNullableString(data, 'vaultUsername', 64);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -514,7 +562,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 9. Default Deny Catch-All
+    // 9. Chess.com Homepage Poll Votes (public read, strictly validated create/update, admin delete)
+    match /chesscom_poll_votes/{voteId} {
+      allow read: if true;
+      allow create: if isValidChesscomPollVote(request.resource.data, voteId);
+      allow update: if isValidChesscomPollVote(request.resource.data, voteId);
+      allow delete: if isAdmin();
+    }
+
+    // 10. Default Deny Catch-All
     match /{document=**} {
       allow read, write: if false;
     }
