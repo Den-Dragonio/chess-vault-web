@@ -68,6 +68,8 @@
         boardEvalCompactScore: document.getElementById('board-eval-compact-score'),
         workspace: document.getElementById('reader-workspace'),
         viewport: document.getElementById('reader-viewport'),
+        splitter: document.getElementById('reader-splitter'),
+        btnRestoreViewport: document.getElementById('btn-restore-viewport'),
         loading: document.getElementById('reader-loading'),
         loadingText: document.getElementById('loading-status-text'),
         downloadProgressWrap: document.getElementById('reader-download-progress-wrap'),
@@ -79,6 +81,7 @@
         djvuMount: document.getElementById('djvu-viewer-mount'),
         contentWrap: document.getElementById('reader-content-wrap'),
         dropBar: document.getElementById('reader-file-drop-bar'),
+        localSavedBooksBar: document.getElementById('local-saved-books-bar'),
         inputLocalFile: document.getElementById('input-local-file'),
         btnPickLocal: document.getElementById('btn-pick-local'),
         dock: document.getElementById('reader-dock'),
@@ -100,7 +103,9 @@
         btnBoardNext: document.getElementById('btn-board-next'),
         btnBoardLast: document.getElementById('btn-board-last'),
         btnBoardFlip: document.getElementById('btn-board-flip'),
+        boardMovesPanel: document.getElementById('board-moves-panel'),
         boardMovesLog: document.getElementById('board-moves-log'),
+        btnCopyMoves: document.getElementById('btn-copy-moves'),
         // Editor elements
         paletteBtns: document.querySelectorAll('.palette-btn'),
         btnEditorClear: document.getElementById('btn-editor-clear'),
@@ -119,9 +124,6 @@
         labelZoomLevel: document.getElementById('label-zoom-level'),
         btnZoomIn: document.getElementById('btn-zoom-in'),
         settingZoomControl: document.getElementById('setting-zoom-control'),
-        inputChessMoves: document.getElementById('input-chess-moves'),
-        btnPasteMoves: document.getElementById('btn-paste-moves'),
-        btnLoadMoves: document.getElementById('btn-load-moves'),
         selectionToolbar: document.getElementById('selection-toolbar'),
         selBtnChess: document.getElementById('sel-btn-chess'),
         selBtnHighlight: document.getElementById('sel-btn-highlight'),
@@ -150,8 +152,11 @@
             arrowThreat: localStorage.getItem('chess_vault_reader_arrow_threat') !== 'false'
         },
         isDockCollapsed: localStorage.getItem('chess_vault_reader_dock_collapsed') === 'true',
+        isViewportHidden: localStorage.getItem('chess_vault_reader_viewport_hidden') === 'true',
+        dockWidth: parseInt(localStorage.getItem('chess_vault_reader_dock_width') || '380', 10) || 380,
         activeTab: 'board',
         selectedText: '',
+        selectedRange: null,
         currentUser: null,
         bookmarks: [],
         notes: [],
@@ -437,23 +442,24 @@
         }
     }
 
-    function requestStockfishEval() {
+    function requestStockfishEval(force = false) {
         if (!chessState.game) return;
         const currentFen = chessState.game.fen();
-        if (currentFen === lastEvaluatedFEN) return;
+        if (!force && currentFen === lastEvaluatedFEN) return;
         lastEvaluatedFEN = currentFen;
 
         stockfishState.depth = 0;
+        stockfishState.scoreMate = null;
+        stockfishState.bestMove = null;
         stockfishState.pvSan = '';
 
         if (stockfishWorker) {
             stockfishWorker.postMessage('stop');
             stockfishWorker.postMessage('position fen ' + currentFen);
             stockfishWorker.postMessage('go depth 14');
-        } else {
-            updateEvalBarUI();
-            updateBoardArrows();
         }
+        updateEvalBarUI();
+        updateBoardArrows();
     }
 
     function parseStockfishInfo(line) {
@@ -610,6 +616,7 @@
             }
         }
 
+        score += (chessState.game.turn() === 'w' ? 15 : -15);
         const evalPawns = score / 100;
         let textScore = '0.0';
         if (Math.abs(evalPawns) < 0.05) {
@@ -638,9 +645,18 @@
 
         if (compactScore) {
             compactScore.textContent = textScore;
-            if (evalScore > 0.05) compactScore.style.color = '#22c55e';
-            else if (evalScore < -0.05) compactScore.style.color = '#ef4444';
-            else compactScore.style.color = 'var(--reader-text)';
+            compactScore.style.color = '';
+            compactScore.classList.remove('eval-adv-white', 'eval-adv-black', 'eval-even');
+            if (evalScore > 0.05) {
+                compactScore.classList.add('eval-adv-white');
+                compactScore.title = 'Перевага у білих';
+            } else if (evalScore < -0.05) {
+                compactScore.classList.add('eval-adv-black');
+                compactScore.title = 'Перевага у чорних';
+            } else {
+                compactScore.classList.add('eval-even');
+                compactScore.title = 'Рівна позиція';
+            }
         }
 
         const mode = state.settings.evalMode || 'full';
@@ -940,7 +956,13 @@
         updatePageUI();
 
         applyDockSide(state.settings.dockSide);
+        applyDockWidth(state.dockWidth, false);
         applyDockCollapsed(state.isDockCollapsed);
+        if (!state.isDockCollapsed && state.isViewportHidden) {
+            applyViewportHidden(true);
+        }
+        initWorkspaceSplitter();
+        renderSavedLocalBooksBar();
 
         initChessGame();
         initChessEvalBar();
@@ -1031,6 +1053,117 @@
         }
     }
 
+    async function getAllCachedLocalBooks(uid) {
+        try {
+            const db = await openBooksDB();
+            const prefix = `book_${uid || 'guest'}_`;
+            const guestPrefix = 'book_guest_';
+            return new Promise((resolve) => {
+                const tx = db.transaction(IDB_STORE, 'readonly');
+                const store = tx.objectStore(IDB_STORE);
+                const req = store.getAll();
+                req.onsuccess = () => {
+                    const rows = Array.isArray(req.result) ? req.result : [];
+                    const byBookId = new Map();
+                    for (const row of rows) {
+                        if (!row || !row.bookId || !row.blob || row.blob.size < 256) continue;
+                        if (row.key !== `${prefix}${row.bookId}` && row.key !== `${guestPrefix}${row.bookId}` && row.key !== `book_${row.bookId}`) {
+                            continue;
+                        }
+                        const existing = byBookId.get(row.bookId);
+                        if (!existing || (row.savedAt || 0) > (existing.savedAt || 0)) {
+                            byBookId.set(row.bookId, {
+                                bookId: row.bookId,
+                                title: row.title || row.bookId,
+                                format: normalizeFormat(row.format || 'pdf'),
+                                size: row.size || row.blob.size,
+                                savedAt: row.savedAt || 0,
+                                isUserUploaded: Boolean(row.isUserUploaded)
+                            });
+                        }
+                    }
+                    const list = Array.from(byBookId.values()).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+                    resolve(list);
+                };
+                req.onerror = () => resolve([]);
+            });
+        } catch (_) {
+            return [];
+        }
+    }
+
+    async function openSavedLocalBook(item) {
+        if (!item || !item.bookId) return;
+        const uid = state.currentUser ? state.currentUser.uid : 'guest';
+        const blob = await getCachedBookBlob(item.bookId, uid);
+        if (!blob) {
+            showSyncToast('⚠️ Збережений файл не знайдено в пам’яті браузера', 'warn');
+            renderSavedLocalBooksBar();
+            return;
+        }
+        bookParam.id = item.bookId;
+        bookParam.title = item.title || item.bookId.replace(/\.[^/.]+$/, '');
+        bookParam.format = normalizeFormat(item.format || 'pdf');
+        state.currentPage = 1;
+        if (dom.topbarTitle) dom.topbarTitle.textContent = bookParam.title;
+        document.title = `${bookParam.title} — Онлайн Читалка | Chess Vault`;
+        loadUserBookWorkspace(uid);
+        dom.loading.style.display = 'none';
+        if (dom.downloadProgressWrap) dom.downloadProgressWrap.style.display = 'none';
+        displayDocumentBlob(blob, bookParam.format);
+        showSyncToast(`📖 Відкрито збережену книгу: ${bookParam.title}`);
+    }
+
+    async function renderSavedLocalBooksBar() {
+        const bar = dom.localSavedBooksBar;
+        if (!bar) return;
+        const uid = state.currentUser ? state.currentUser.uid : 'guest';
+        const saved = await getAllCachedLocalBooks(uid);
+        if (!saved || saved.length === 0) {
+            bar.style.display = 'none';
+            bar.innerHTML = '';
+            return;
+        }
+
+        bar.innerHTML = '';
+        const label = document.createElement('span');
+        label.className = 'local-saved-label';
+        label.textContent = '💾 Збережені в браузері:';
+        bar.appendChild(label);
+
+        saved.slice(0, 8).forEach(item => {
+            const chip = document.createElement('span');
+            chip.className = 'local-saved-chip';
+            if (item.bookId === bookParam.id) chip.style.borderColor = 'var(--reader-accent)';
+
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'local-saved-open-btn';
+            const mb = (item.size / (1024 * 1024)).toFixed(1);
+            openBtn.title = `${item.title} (${(item.format || '').toUpperCase()}, ${mb} MB)`;
+            openBtn.textContent = `📖 ${item.title} (${(item.format || '').toUpperCase()})`;
+            openBtn.addEventListener('click', () => openSavedLocalBook(item));
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'local-saved-del-btn';
+            delBtn.title = 'Видалити з локального кешу браузера';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                await deleteCachedBookBlob(item.bookId, uid);
+                renderSavedLocalBooksBar();
+                showSyncToast('🗑️ Видалено з кешу браузера');
+            });
+
+            chip.appendChild(openBtn);
+            chip.appendChild(delBtn);
+            bar.appendChild(chip);
+        });
+
+        bar.style.display = 'flex';
+    }
+
     async function saveCachedBookBlob(bookId, uid, blob, meta = {}) {
         if (!blob) return;
         try {
@@ -1044,6 +1177,7 @@
                 format: meta.format || bookParam.format,
                 title: meta.title || bookParam.title,
                 size: blob.size,
+                isUserUploaded: Boolean(meta.isUserUploaded),
                 savedAt: Date.now(),
                 blob
             };
@@ -2012,6 +2146,7 @@
         state.totalPages = Math.max(1, Math.round(totalChars / 2200));
         state.htmlDocActive = true;
         dom.contentWrap.appendChild(createViewerBottomBar());
+        applySavedHtmlHighlights(dom.contentWrap.querySelector('.reader-docx-container'), 'html');
 
         requestAnimationFrame(() => {
             if (!state.htmlDocActive || !dom.viewport || !dom.contentWrap) return;
@@ -2243,6 +2378,7 @@
             container.appendChild(canvas);
             container.appendChild(textLayerDiv);
             if (badge) container.appendChild(badge);
+            renderPdfPageHighlights(pageNum, container);
             container.dataset.renderedScale = currentKey;
             delete container.dataset.renderingScale;
 
@@ -2646,6 +2782,7 @@
             if (txt) {
                 state.djvuFallbackOcrBody.pre.textContent = txt;
                 state.djvuFallbackOcrBody.details.style.display = 'block';
+                applySavedHtmlHighlights(state.djvuFallbackOcrBody.pre, 'djvu_ocr', p);
             } else {
                 state.djvuFallbackOcrBody.pre.textContent = '';
                 state.djvuFallbackOcrBody.details.style.display = 'none';
@@ -2656,12 +2793,71 @@
         }
     }
 
-    // LOCAL FILE LOADER (Drag-and-Drop or File Picker)
-    async function handleLocalFileSelected(file) {
-        if (!file) return;
+    const MAX_LOCAL_BOOK_BYTES = 200 * 1024 * 1024; // 200 MB захист від зловживання пам'яттю
+    const CHESS_BOOK_TERM_RE = /(?:шахмат|шахов|шахи|дебют|миттельшпиль|мітельшпіль|эндшпиль|ендшпіль|ферз|корол[ья]|ладь|тура|слон|конь|кінь|пешк|пішак|фигур|фігур|гамбит|гамбіт|парти|парті|вариант|варіант|цугцванг|рок[иі]ровк|пат\b|мат\b|нимцович|німцович|алехин|альохін|капабланк|таль|ботвинник|каспаров|карпов|фишер|фішер|карлсен|chess|gambit|opening|middlegame|endgame|checkmate|stalemate|grandmaster|pawn|knight|bishop|rook|queen|king|sicilian|french|nimzo|caro-kann|castling|en passant|elo)/i;
+    const CHESS_NOTATION_RE = /\b\d{1,2}\.\s*(?:[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8][+#]?|O-O(?:-O)?)/;
+
+    function isLikelyChessDocument(filename, sampleText) {
+        const combined = `${filename || ''} ${sampleText || ''}`;
+        return CHESS_BOOK_TERM_RE.test(combined) || CHESS_NOTATION_RE.test(sampleText || '');
+    }
+
+    function arrayContainsAsciiToken(u8, token) {
+        const bytes = new TextEncoder().encode(token);
+        const limit = u8.length - bytes.length;
+        for (let i = 0; i <= limit; i++) {
+            let match = true;
+            for (let j = 0; j < bytes.length; j++) {
+                if (u8[i + j] !== bytes[j]) { match = false; break; }
+            }
+            if (match) return true;
+        }
+        return false;
+    }
+
+    async function extractLocalTextSample(format, arrayBuf) {
+        try {
+            if (format === 'txt') {
+                return new TextDecoder('utf-8', { fatal: false }).decode(arrayBuf.slice(0, 65536));
+            }
+            if (format === 'doc') {
+                const html = extractDocTextHtml(arrayBuf);
+                return html.replace(/<[^>]+>/g, ' ').slice(0, 24000);
+            }
+            if (format === 'docx' && typeof mammoth !== 'undefined' && mammoth.extractRawText) {
+                const res = await mammoth.extractRawText({ arrayBuffer: arrayBuf.slice(0) });
+                return (res && res.value ? res.value : '').slice(0, 24000);
+            }
+            if (format === 'pdf') {
+                const loaded = await ensurePdfJsLibraryLoaded();
+                if (loaded && typeof pdfjsLib !== 'undefined') {
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = getPdfWorkerUrl();
+                    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuf.slice(0)) }).promise;
+                    if (!doc || !doc.numPages || doc.numPages < 1) {
+                        throw new Error('PDF не містить жодної сторінки');
+                    }
+                    const maxSamplePages = Math.min(5, doc.numPages);
+                    let text = '';
+                    for (let p = 1; p <= maxSamplePages; p++) {
+                        try {
+                            const page = await doc.getPage(p);
+                            const tc = await page.getTextContent();
+                            text += ' ' + tc.items.map(it => it.str || '').join(' ');
+                        } catch (_) {}
+                    }
+                    try { await doc.destroy(); } catch (_) {}
+                    return text.trim();
+                }
+            }
+        } catch (err) {
+            throw err;
+        }
+        return '';
+    }
+
+    async function validateLocalBookFile(file, arrayBuf) {
         const fname = file.name || 'local_book';
         const lower = fname.toLowerCase();
-        const uid = state.currentUser ? state.currentUser.uid : 'guest';
         let ext = '';
         if (lower.endsWith('.djvu') || lower.endsWith('.djv')) ext = 'djvu';
         else if (lower.endsWith('.pdf')) ext = 'pdf';
@@ -2669,14 +2865,85 @@
         else if (lower.endsWith('.doc')) ext = 'doc';
         else if (lower.endsWith('.txt')) ext = 'txt';
 
+        if (!ext) {
+            throw new Error('Дозволено лише формати книг: .pdf, .djvu, .doc, .docx або .txt.');
+        }
+        if (!arrayBuf || arrayBuf.byteLength < 256) {
+            throw new Error('Файл порожній або занадто малий, щоб бути книгою.');
+        }
+        if (arrayBuf.byteLength > MAX_LOCAL_BOOK_BYTES) {
+            throw new Error('Файл перевищує ліміт 200 MB для локального збереження в браузері.');
+        }
+
+        const u8 = new Uint8Array(arrayBuf);
+        const sniffed = sniffArrayBufferFormat(arrayBuf, ext);
+        if (sniffed === 'html_error') {
+            throw new Error('Це HTML-сторінка замість файлу книги.');
+        }
+
+        let finalFormat = ext;
+        if (ext === 'pdf') {
+            if (sniffed !== 'pdf') {
+                // Деякі PDF мають сміттєвий преамбульний байт до %PDF- в межах 1024 байт
+                const headStr = String.fromCharCode(...u8.subarray(0, Math.min(1024, u8.length)));
+                if (!headStr.includes('%PDF-')) {
+                    throw new Error('Файл має розширення .pdf, але не є дійсним PDF-документом.');
+                }
+            }
+        } else if (ext === 'djvu') {
+            if (sniffed !== 'djvu') {
+                throw new Error('Файл має розширення .djvu, але не містить сигнатури DjVu (AT&TFORM).');
+            }
+            normalizeDjVuBuffer(arrayBuf);
+        } else if (ext === 'docx') {
+            if (sniffed !== 'docx' || !arrayContainsAsciiToken(u8, 'word/document.xml')) {
+                throw new Error('Файл .docx пошкоджений або це інший ZIP-архів (відсутній word/document.xml).');
+            }
+        } else if (ext === 'doc') {
+            if (sniffed === 'docx' && arrayContainsAsciiToken(u8, 'word/document.xml')) {
+                finalFormat = 'docx';
+            } else if (sniffed !== 'doc') {
+                throw new Error('Файл .doc не має коректного заголовка документа Word.');
+            } else {
+                extractDocTextHtml(arrayBuf);
+            }
+        } else if (ext === 'txt') {
+            const sample = u8.subarray(0, Math.min(8192, u8.length));
+            if (sample.includes(0)) {
+                throw new Error('Текстовий файл містить двійкові дані та не є книгою.');
+            }
+            const decoded = new TextDecoder('utf-8', { fatal: false }).decode(sample).trim();
+            if (decoded.length < 40) {
+                throw new Error('Текстовий файл занадто короткий для книги.');
+            }
+        }
+
+        const sampleText = await extractLocalTextSample(finalFormat, arrayBuf);
+        if (sampleText && sampleText.trim().length >= 400 && !isLikelyChessDocument(fname, sampleText)) {
+            const proceed = window.confirm(
+                `У тексті файлу «${fname}» не виявлено шахових термінів чи шахової нотації.\nЦе точно шахова книга? Натисніть OK, щоб усе одно відкрити та зберегти її.`
+            );
+            if (!proceed) {
+                throw new Error('Завантаження скасовано: файл не розпізнано як шахову книгу.');
+            }
+        }
+
+        return finalFormat;
+    }
+
+    // LOCAL FILE LOADER (Drag-and-Drop or File Picker)
+    async function handleLocalFileSelected(file) {
+        if (!file) return;
+        const fname = file.name || 'local_book';
+        const uid = state.currentUser ? state.currentUser.uid : 'guest';
+
         dom.loading.style.display = 'flex';
         if (dom.downloadProgressWrap) dom.downloadProgressWrap.style.display = 'none';
-        dom.loadingText.textContent = `Читання локального файлу ${fname}...`;
+        dom.loadingText.textContent = `Перевірка та читання файлу ${fname}...`;
 
         try {
             const arrayBuf = await file.arrayBuffer();
-            const detected = sniffArrayBufferFormat(arrayBuf, ext || normalizeFormat(bookParam.format) || 'pdf');
-            const finalFormat = (detected && detected !== 'html_error') ? detected : (ext || 'pdf');
+            const finalFormat = await validateLocalBookFile(file, arrayBuf);
 
             let mime = 'application/octet-stream';
             if (finalFormat === 'pdf') mime = 'application/pdf';
@@ -2701,7 +2968,11 @@
 
             // Створюємо чистий Blob у пам'яті (запобігає помилці NotReadableError у Safari/macOS при збереженні File в IndexedDB)
             const memBlob = new Blob([arrayBuf], { type: mime });
-            saveCachedBookBlob(bookParam.id, uid, memBlob, { format: finalFormat, title: bookParam.title || fname }).catch(() => {});
+            saveCachedBookBlob(bookParam.id, uid, memBlob, {
+                format: finalFormat,
+                title: bookParam.title || fname,
+                isUserUploaded: true
+            }).then(() => renderSavedLocalBooksBar()).catch(() => {});
 
             if (finalFormat === 'djvu') {
                 const loaded = await ensureDjVuLibraryLoaded();
@@ -2713,10 +2984,10 @@
             } else {
                 displayDocumentBlob(memBlob, finalFormat);
             }
-            showSyncToast(`📂 Файл "${fname}" відкрито та збережено у вашу бібліотеку!`);
+            showSyncToast(`📂 Книгу "${fname}" перевірено та збережено в кеші цього браузера!`);
         } catch (err) {
             console.error('Local file open error:', err);
-            showDocError(`Не вдалося прочитати локальний файл "${fname}". Перевірте, що файл не пошкоджений.`);
+            showDocError(err && err.message ? err.message : `Не вдалося прочитати локальний файл "${fname}". Перевірте, що файл не пошкоджений.`);
         }
     }
 
@@ -2884,7 +3155,10 @@
                 state.notes = data.notes;
             }
         }
-        if (Array.isArray(data.highlights)) state.highlights = data.highlights;
+        if (Array.isArray(data.highlights)) {
+            state.highlights = data.highlights;
+            applyAllSavedHighlights();
+        }
         renderBookmarksList();
         renderNotesList();
 
@@ -3172,6 +3446,13 @@
             }
         }
 
+        // Синхронізуємо індикатор черги ходу з реальним FEN дошки
+        const actualTurn = chessState.game.turn();
+        chessState.editorTurn = actualTurn;
+        if (dom.editorSideIndicator) {
+            dom.editorSideIndicator.textContent = actualTurn === 'w' ? 'Хід: ⚪ Білі' : 'Хід: ⚫ Чорні';
+        }
+
         // Оновлюємо показник переваги на дошці в реальному часі (+1.2 / -3.0)
         updateEvalBarUI();
 
@@ -3181,6 +3462,7 @@
 
     // Pointer Events Drag & Drop Controller
     let activeDrag = null;
+    let suppressPaletteClickUntil = 0;
 
     function handlePiecePointerDown(e, squareName, piece) {
         if (e.button && e.button !== 0) return;
@@ -3249,6 +3531,9 @@
             }
             if (activeDrag.el) {
                 activeDrag.el.style.opacity = '0.3';
+                if (activeDrag.type === 'board') {
+                    activeDrag.el.style.pointerEvents = 'none';
+                }
             }
         }
 
@@ -3258,9 +3543,18 @@
 
             const elemUnder = document.elementFromPoint(e.clientX, e.clientY);
             const sqUnder = elemUnder ? elemUnder.closest('.chess-square') : null;
-            document.querySelectorAll('.chess-square.drag-hover').forEach(s => s.classList.remove('drag-hover'));
+            document.querySelectorAll('.chess-square.drag-hover').forEach(s => s.classList.remove('drag-hover', 'drag-capture'));
             if (sqUnder) {
                 sqUnder.classList.add('drag-hover');
+                const targetSqName = sqUnder.dataset.square;
+                const occ = (targetSqName && chessState.game) ? chessState.game.get(targetSqName) : null;
+                const draggedColor = activeDrag.pieceKey === activeDrag.pieceKey.toUpperCase() ? 'w' : 'b';
+                if (occ && (occ.color !== draggedColor || targetSqName !== activeDrag.fromSquare)) {
+                    sqUnder.classList.add('drag-capture');
+                }
+                activeDrag.ghostEl.classList.remove('drag-delete');
+            } else if (activeDrag.type === 'board') {
+                activeDrag.ghostEl.classList.add('drag-delete');
             }
         }
     }
@@ -3276,17 +3570,23 @@
 
         if (drag.ghostEl) {
             drag.ghostEl.style.display = 'none';
+            drag.ghostEl.classList.remove('drag-delete');
         }
         if (drag.el) {
             drag.el.style.opacity = '1';
+            drag.el.style.pointerEvents = '';
         }
-        document.querySelectorAll('.chess-square.drag-hover').forEach(s => s.classList.remove('drag-hover'));
+        document.querySelectorAll('.chess-square.drag-hover').forEach(s => s.classList.remove('drag-hover', 'drag-capture'));
 
         if (!drag.moved) {
             if (drag.type === 'board') {
                 handleSquareClick(drag.fromSquare);
             }
             return;
+        }
+
+        if (drag.type === 'palette') {
+            suppressPaletteClickUntil = Date.now() + 260;
         }
 
         const elemUnder = document.elementFromPoint(e.clientX, e.clientY);
@@ -3299,7 +3599,7 @@
                 const typ = drag.pieceKey.toLowerCase();
                 chessState.game.put({ type: typ, color: col }, targetSquare);
                 renderChessBoard();
-                requestStockfishEval();
+                requestStockfishEval(true);
                 saveUserBookWorkspace();
                 showSyncToast(`Встановлено ${PIECE_SYMBOLS[drag.pieceKey]} на ${targetSquare}`);
             }
@@ -3315,7 +3615,7 @@
                 chessState.selectedSquare = null;
                 showSyncToast('🗑️ Фігуру прибрано з дошки');
                 renderChessBoard();
-                requestStockfishEval();
+                requestStockfishEval(true);
                 saveUserBookWorkspace();
                 return;
             }
@@ -3333,7 +3633,7 @@
                 chessState.game.put({ type: typ, color: col }, targetSquare);
                 chessState.selectedSquare = null;
                 renderChessBoard();
-                requestStockfishEval();
+                requestStockfishEval(true);
                 saveUserBookWorkspace();
                 return;
             }
@@ -3346,20 +3646,24 @@
 
             if (move) {
                 chessState.selectedSquare = null;
+                if (chessState.currentMoveIndex < chessState.moveHistory.length - 1) {
+                    chessState.moveHistory = chessState.moveHistory.slice(0, chessState.currentMoveIndex + 1);
+                }
                 chessState.moveHistory.push(move.san);
                 chessState.currentMoveIndex = chessState.moveHistory.length - 1;
                 updateMovesLogUI();
                 renderChessBoard();
-                requestStockfishEval();
+                requestStockfishEval(true);
                 saveUserBookWorkspace();
             } else {
+                // Вільне перетягування / взяття в режимі редагування позиції
                 chessState.game.remove(fromSq);
                 const col = drag.pieceKey === drag.pieceKey.toUpperCase() ? 'w' : 'b';
                 const typ = drag.pieceKey.toLowerCase();
                 chessState.game.put({ type: typ, color: col }, targetSquare);
                 chessState.selectedSquare = null;
                 renderChessBoard();
-                requestStockfishEval();
+                requestStockfishEval(true);
                 saveUserBookWorkspace();
             }
         }
@@ -3441,6 +3745,7 @@
         }
 
         renderChessBoard();
+        requestStockfishEval(true);
     }
 
     function clearChessBoard() {
@@ -3448,8 +3753,10 @@
         chessState.game.clear();
         chessState.moveHistory = [];
         chessState.currentMoveIndex = -1;
+        chessState.selectedSquare = null;
         updateMovesLogUI();
         renderChessBoard();
+        requestStockfishEval(true);
         saveUserBookWorkspace();
         showSyncToast('🗑️ Дошку очищено для ендшпілю');
     }
@@ -3459,19 +3766,37 @@
         chessState.game.reset();
         chessState.moveHistory = [];
         chessState.currentMoveIndex = -1;
+        chessState.selectedSquare = null;
         updateMovesLogUI();
         renderChessBoard();
+        requestStockfishEval(true);
         saveUserBookWorkspace();
         showSyncToast('♟️ Початкову розстановку відновлено');
     }
 
     function toggleEditorTurn() {
-        chessState.editorTurn = chessState.editorTurn === 'w' ? 'b' : 'w';
-        if (dom.editorSideIndicator) {
-            dom.editorSideIndicator.textContent = chessState.editorTurn === 'w' ? 'Хід: ⚪ Білі' : 'Хід: ⚫ Чорні';
+        if (!chessState.game) return;
+        const parts = chessState.game.fen().split(' ');
+        const nextTurn = parts[1] === 'w' ? 'b' : 'w';
+        parts[1] = nextTurn;
+        parts[3] = '-'; // скидаємо en-passant при ручній зміні черги ходу
+        const nextFen = parts.join(' ');
+
+        const loaded = chessState.game.load(nextFen);
+        if (!loaded) {
+            showSyncToast('⚠️ Неможливо змінити чергу ходу (перевірте наявність обох королів та відсутність шаху супернику)', 'warn');
+            return;
         }
+
+        chessState.selectedSquare = null;
+        chessState.editorTurn = nextTurn;
+        if (dom.editorSideIndicator) {
+            dom.editorSideIndicator.textContent = nextTurn === 'w' ? 'Хід: ⚪ Білі' : 'Хід: ⚫ Чорні';
+        }
+        renderChessBoard();
+        requestStockfishEval(true);
         saveUserBookWorkspace();
-        showSyncToast(`Черга ходу: ${chessState.editorTurn === 'w' ? 'Білі' : 'Чорні'}`);
+        showSyncToast(`Черга ходу: ${nextTurn === 'w' ? '⚪ Білі' : '⚫ Чорні'}`);
     }
 
     // ========================================================
@@ -3686,14 +4011,28 @@
         showSyncToast(`♟️ Завантажено ${chessState.moveHistory.length} ходів на дошку!`);
     }
 
+    function formatMoveHistoryPgn() {
+        if (!Array.isArray(chessState.moveHistory) || chessState.moveHistory.length === 0) return '';
+        const parts = [];
+        for (let i = 0; i < chessState.moveHistory.length; i += 2) {
+            const moveNum = Math.floor(i / 2) + 1;
+            const w = chessState.moveHistory[i];
+            const b = chessState.moveHistory[i + 1];
+            parts.push(b ? `${moveNum}. ${w} ${b}` : `${moveNum}. ${w}`);
+        }
+        return parts.join(' ');
+    }
+
     function updateMovesLogUI() {
         if (!dom.boardMovesLog) return;
         dom.boardMovesLog.innerHTML = '';
         if (chessState.moveHistory.length === 0) {
+            if (dom.boardMovesPanel) dom.boardMovesPanel.style.display = 'none';
             dom.boardMovesLog.style.display = 'none';
             return;
         }
-        dom.boardMovesLog.style.display = '';
+        if (dom.boardMovesPanel) dom.boardMovesPanel.style.display = 'flex';
+        dom.boardMovesLog.style.display = 'flex';
 
         chessState.moveHistory.forEach((san, idx) => {
             const span = document.createElement('span');
@@ -3906,16 +4245,154 @@
         dom.settingsModal.style.display = 'none';
     }
 
+    function applyDockWidth(widthPx, persist = true) {
+        if (!dom.workspace) return;
+        const wsWidth = dom.workspace.getBoundingClientRect().width || window.innerWidth || 1200;
+        const minPane = 260;
+        const splitterW = 10;
+        const maxDock = Math.max(minPane, wsWidth - minPane - splitterW);
+        const clamped = Math.max(minPane, Math.min(maxDock, Math.round(Number(widthPx) || 380)));
+        state.dockWidth = clamped;
+        dom.workspace.style.setProperty('--reader-dock-width', `${clamped}px`);
+        if (persist) {
+            localStorage.setItem('chess_vault_reader_dock_width', String(clamped));
+        }
+    }
+
+    function applyViewportHidden(hidden) {
+        state.isViewportHidden = Boolean(hidden);
+        localStorage.setItem('chess_vault_reader_viewport_hidden', String(state.isViewportHidden));
+        if (state.isViewportHidden && state.isDockCollapsed) {
+            state.isDockCollapsed = false;
+            localStorage.setItem('chess_vault_reader_dock_collapsed', 'false');
+            if (dom.dock) dom.dock.classList.remove('collapsed');
+        }
+        if (dom.workspace) {
+            dom.workspace.classList.toggle('viewport-hidden', state.isViewportHidden);
+        }
+        if (dom.btnRestoreViewport) {
+            dom.btnRestoreViewport.style.display = state.isViewportHidden ? 'inline-flex' : 'none';
+        }
+    }
+
     function applyDockCollapsed(collapsed) {
         state.isDockCollapsed = Boolean(collapsed);
         localStorage.setItem('chess_vault_reader_dock_collapsed', String(state.isDockCollapsed));
 
         if (state.isDockCollapsed) {
+            if (state.isViewportHidden) {
+                applyViewportHidden(false);
+            }
             dom.dock.classList.add('collapsed');
             dom.dockCollapseArrow.textContent = state.settings.dockSide === 'right' ? '◂' : '▸';
         } else {
             dom.dock.classList.remove('collapsed');
             dom.dockCollapseArrow.textContent = state.settings.dockSide === 'right' ? '▸' : '◂';
+        }
+    }
+
+    function initWorkspaceSplitter() {
+        const splitter = dom.splitter;
+        if (!splitter || !dom.workspace) return;
+
+        const MIN_PANE = 260;
+        const HIDE_THRESHOLD = 135;
+        const SPLITTER_W = 10;
+
+        const notifyLayoutChange = () => {
+            try { updateBoardArrows(); } catch (_) {}
+            try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+        };
+
+        const resizeToClientX = (clientX) => {
+            const wsRect = dom.workspace.getBoundingClientRect();
+            if (!wsRect || wsRect.width < 400) return;
+            const isDockVisuallyLeft = (getComputedStyle(dom.workspace).flexDirection === 'row-reverse');
+            const rawDockW = isDockVisuallyLeft ? (clientX - wsRect.left) : (wsRect.right - clientX);
+            const rawViewportW = isDockVisuallyLeft ? (wsRect.right - clientX - SPLITTER_W) : (clientX - wsRect.left - SPLITTER_W);
+
+            if (rawDockW < HIDE_THRESHOLD) {
+                applyViewportHidden(false);
+                applyDockCollapsed(true);
+                return;
+            }
+            if (rawViewportW < HIDE_THRESHOLD) {
+                applyDockCollapsed(false);
+                applyViewportHidden(true);
+                return;
+            }
+
+            if (state.isDockCollapsed) applyDockCollapsed(false);
+            if (state.isViewportHidden) applyViewportHidden(false);
+            applyDockWidth(rawDockW, true);
+        };
+
+        let dragging = false;
+        let activePointerId = null;
+
+        splitter.addEventListener('pointerdown', (e) => {
+            if (e.button && e.button !== 0) return;
+            e.preventDefault();
+            dragging = true;
+            activePointerId = e.pointerId;
+            try { splitter.setPointerCapture(e.pointerId); } catch (_) {}
+            splitter.classList.add('is-dragging');
+            document.body.classList.add('is-resizing-split');
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            resizeToClientX(e.clientX);
+        });
+
+        const endDrag = () => {
+            if (!dragging) return;
+            dragging = false;
+            if (activePointerId !== null) {
+                try { splitter.releasePointerCapture(activePointerId); } catch (_) {}
+                activePointerId = null;
+            }
+            splitter.classList.remove('is-dragging');
+            document.body.classList.remove('is-resizing-split');
+            notifyLayoutChange();
+        };
+
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+
+        splitter.addEventListener('dblclick', () => {
+            applyDockCollapsed(false);
+            applyViewportHidden(false);
+            applyDockWidth(380, true);
+            notifyLayoutChange();
+        });
+
+        splitter.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+            e.preventDefault();
+            const isDockVisuallyLeft = (getComputedStyle(dom.workspace).flexDirection === 'row-reverse');
+            if (e.key === 'Home' || e.key === 'End') {
+                applyDockCollapsed(false);
+                applyViewportHidden(false);
+                applyDockWidth(380, true);
+                notifyLayoutChange();
+                return;
+            }
+            const step = 28;
+            const delta = e.key === 'ArrowRight' ? (isDockVisuallyLeft ? step : -step) : (isDockVisuallyLeft ? -step : step);
+            applyDockCollapsed(false);
+            applyViewportHidden(false);
+            applyDockWidth((state.dockWidth || 380) + delta, true);
+            notifyLayoutChange();
+        });
+
+        if (dom.btnRestoreViewport) {
+            dom.btnRestoreViewport.addEventListener('click', () => {
+                applyViewportHidden(false);
+                applyDockCollapsed(false);
+                applyDockWidth(Math.min(state.dockWidth || 380, Math.max(MIN_PANE, (dom.workspace.getBoundingClientRect().width || 1000) - MIN_PANE - SPLITTER_W)), true);
+                notifyLayoutChange();
+            });
         }
     }
 
@@ -3937,8 +4414,241 @@
     }
 
     // ========================================================
-    // 10. TEXT SELECTION & FLOATING TOOLBAR
+    // 10. TEXT SELECTION, PERSISTENT HIGHLIGHTS & FLOATING TOOLBAR
     // ========================================================
+    function mergeSameLineHighlightRects(rawRects) {
+        const list = (rawRects || [])
+            .filter(r => r && r.width > 1 && r.height > 1)
+            .map(r => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }))
+            .sort((a, b) => (Math.abs(a.top - b.top) < 4 ? a.left - b.left : a.top - b.top));
+
+        const merged = [];
+        for (const r of list) {
+            const prev = merged[merged.length - 1];
+            if (prev) {
+                const overlapY = Math.min(prev.bottom, r.bottom) - Math.max(prev.top, r.top);
+                const minH = Math.min(prev.bottom - prev.top, r.bottom - r.top);
+                if (minH > 0 && overlapY >= minH * 0.5 && r.left <= prev.right + 6) {
+                    prev.left = Math.min(prev.left, r.left);
+                    prev.top = Math.min(prev.top, r.top);
+                    prev.right = Math.max(prev.right, r.right);
+                    prev.bottom = Math.max(prev.bottom, r.bottom);
+                    continue;
+                }
+            }
+            merged.push(r);
+        }
+        return merged;
+    }
+
+    function renderPdfPageHighlights(pageNum, container) {
+        if (!container) return;
+        let overlay = container.querySelector('.reader-pdf-highlights');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.className = 'reader-pdf-highlights';
+            container.appendChild(overlay);
+        }
+        overlay.innerHTML = '';
+
+        const pageHighlights = (state.highlights || []).filter(
+            h => h && h.kind === 'pdf' && Number(h.page) === Number(pageNum) && Array.isArray(h.rects)
+        );
+        for (const hl of pageHighlights) {
+            for (const r of hl.rects) {
+                if (!r || r.w <= 0 || r.h <= 0) continue;
+                const box = document.createElement('div');
+                box.className = 'reader-highlight-rect';
+                box.dataset.hlId = hl.id;
+                box.style.left = `${(r.x * 100).toFixed(3)}%`;
+                box.style.top = `${(r.y * 100).toFixed(3)}%`;
+                box.style.width = `${(r.w * 100).toFixed(3)}%`;
+                box.style.height = `${(r.h * 100).toFixed(3)}%`;
+                overlay.appendChild(box);
+            }
+        }
+    }
+
+    function getTextOffsetInRoot(root, node, offset) {
+        if (!root || !node) return -1;
+        try {
+            const pre = document.createRange();
+            pre.selectNodeContents(root);
+            pre.setEnd(node, offset);
+            return pre.toString().length;
+        } catch (_) {
+            return -1;
+        }
+    }
+
+    function unwrapHtmlHighlights(root) {
+        if (!root) return;
+        const marks = root.querySelectorAll('mark.reader-text-highlight');
+        marks.forEach(m => {
+            const parent = m.parentNode;
+            if (!parent) return;
+            while (m.firstChild) parent.insertBefore(m.firstChild, m);
+            parent.removeChild(m);
+        });
+        root.normalize();
+    }
+
+    function wrapTextRangeWithMark(root, startOff, endOff, hlId, expectedText) {
+        if (!root || endOff <= startOff) return;
+        const fullText = root.textContent || '';
+        let s = startOff;
+        let e = endOff;
+        if (expectedText && fullText.slice(s, e) !== expectedText) {
+            const fallbackIdx = fullText.indexOf(expectedText);
+            if (fallbackIdx < 0) return;
+            s = fallbackIdx;
+            e = fallbackIdx + expectedText.length;
+        }
+
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        const segments = [];
+        let cursor = 0;
+        let tNode;
+        while ((tNode = walker.nextNode())) {
+            const len = tNode.nodeValue ? tNode.nodeValue.length : 0;
+            const nodeStart = cursor;
+            const nodeEnd = cursor + len;
+            cursor = nodeEnd;
+            if (len === 0 || nodeEnd <= s || nodeStart >= e) continue;
+            if (tNode.parentElement && tNode.parentElement.closest('mark.reader-text-highlight')) continue;
+            const sliceStart = Math.max(0, s - nodeStart);
+            const sliceEnd = Math.min(len, e - nodeStart);
+            if (sliceEnd > sliceStart) {
+                segments.push({ node: tNode, start: sliceStart, end: sliceEnd });
+            }
+        }
+
+        for (let i = segments.length - 1; i >= 0; i--) {
+            const seg = segments[i];
+            try {
+                const r = document.createRange();
+                r.setStart(seg.node, seg.start);
+                r.setEnd(seg.node, seg.end);
+                const mark = document.createElement('mark');
+                mark.className = 'reader-text-highlight';
+                mark.dataset.hlId = hlId;
+                mark.title = 'Клікніть, щоб видалити виділення';
+                r.surroundContents(mark);
+            } catch (_) {}
+        }
+    }
+
+    function applySavedHtmlHighlights(root, kind = 'html', pageFilter = null) {
+        if (!root) return;
+        unwrapHtmlHighlights(root);
+        const items = (state.highlights || []).filter(h => {
+            if (!h || h.kind !== kind) return false;
+            if (pageFilter !== null && Number(h.page) !== Number(pageFilter)) return false;
+            return typeof h.startOff === 'number' && typeof h.endOff === 'number' && h.endOff > h.startOff;
+        });
+        items.sort((a, b) => a.startOff - b.startOff);
+        for (const hl of items) {
+            wrapTextRangeWithMark(root, hl.startOff, hl.endOff, hl.id, hl.text);
+        }
+    }
+
+    function applyAllSavedHighlights() {
+        if (Array.isArray(state.pdfPageContainers)) {
+            for (const c of state.pdfPageContainers) {
+                if (c && c.dataset.renderedScale) {
+                    const pNum = parseInt(c.dataset.page, 10);
+                    if (pNum > 0) renderPdfPageHighlights(pNum, c);
+                }
+            }
+        }
+        if (state.htmlDocActive && dom.contentWrap) {
+            const docxEl = dom.contentWrap.querySelector('.reader-docx-container');
+            if (docxEl) applySavedHtmlHighlights(docxEl, 'html');
+        }
+        if (state.djvuFallbackOcrBody && state.djvuFallbackOcrBody.pre && state.djvuFallbackOcrBody.pre.textContent) {
+            applySavedHtmlHighlights(state.djvuFallbackOcrBody.pre, 'djvu_ocr', state.currentPage);
+        }
+    }
+
+    function removeHighlightById(hlId) {
+        if (!hlId) return;
+        const before = (state.highlights || []).length;
+        state.highlights = (state.highlights || []).filter(h => h && h.id !== hlId);
+        if (state.highlights.length === before) return;
+        applyAllSavedHighlights();
+        saveUserBookWorkspace();
+        showSyncToast('🗑️ Виділення видалено');
+    }
+
+    function captureCurrentSelectionHighlight() {
+        const active = getActiveSelection();
+        const range = state.selectedRange || active.range;
+        const text = (state.selectedText || active.text || '').trim();
+        if (!range || !text) {
+            showSyncToast('⚠️ Спочатку виділіть фрагмент тексту в книзі', 'warn');
+            return false;
+        }
+
+        const anchorEl = range.commonAncestorContainer.nodeType === 1
+            ? range.commonAncestorContainer
+            : range.commonAncestorContainer.parentElement;
+        if (!anchorEl) return false;
+
+        const pdfContainer = anchorEl.closest('.reader-page-container');
+        if (pdfContainer) {
+            const pageNum = parseInt(pdfContainer.dataset.page, 10) || state.currentPage || 1;
+            const cRect = pdfContainer.getBoundingClientRect();
+            if (!cRect.width || !cRect.height) return false;
+
+            const mergedRects = mergeSameLineHighlightRects(Array.from(range.getClientRects()));
+            const normRects = mergedRects.map(r => ({
+                x: Math.max(0, Math.min(1, Number(((r.left - cRect.left) / cRect.width).toFixed(5)))),
+                y: Math.max(0, Math.min(1, Number(((r.top - cRect.top) / cRect.height).toFixed(5)))),
+                w: Math.max(0.002, Math.min(1, Number(((r.right - r.left) / cRect.width).toFixed(5)))),
+                h: Math.max(0.004, Math.min(1, Number(((r.bottom - r.top) / cRect.height).toFixed(5))))
+            }));
+            if (normRects.length === 0) return false;
+
+            const hl = {
+                id: `hl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                kind: 'pdf',
+                page: pageNum,
+                text,
+                rects: normRects,
+                createdAt: Date.now()
+            };
+            state.highlights.push(hl);
+            renderPdfPageHighlights(pageNum, pdfContainer);
+            saveUserBookWorkspace();
+            return true;
+        }
+
+        const htmlRoot = anchorEl.closest('.reader-docx-container, .djvu-fallback-ocr pre');
+        if (htmlRoot) {
+            const kind = htmlRoot.closest('.djvu-fallback-ocr') ? 'djvu_ocr' : 'html';
+            const startOff = getTextOffsetInRoot(htmlRoot, range.startContainer, range.startOffset);
+            const endOff = getTextOffsetInRoot(htmlRoot, range.endContainer, range.endOffset);
+            if (startOff < 0 || endOff <= startOff) return false;
+
+            const hl = {
+                id: `hl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                kind,
+                page: state.currentPage || 1,
+                text,
+                startOff,
+                endOff,
+                createdAt: Date.now()
+            };
+            state.highlights.push(hl);
+            applySavedHtmlHighlights(htmlRoot, kind, kind === 'djvu_ocr' ? (state.currentPage || 1) : null);
+            saveUserBookWorkspace();
+            return true;
+        }
+
+        showSyncToast('⚠️ Виділяйте текст всередині сторінки книги', 'warn');
+        return false;
+    }
+
     function getActiveSelection() {
         const selection = window.getSelection();
         if (selection && selection.toString().trim()) {
@@ -3967,14 +4677,13 @@
         const text = selObj.text;
 
         if (!text || text.length < 2) {
+            state.selectedRange = null;
             dom.selectionToolbar.style.display = 'none';
             return;
         }
 
         state.selectedText = text;
-        if (dom.inputChessMoves) {
-            dom.inputChessMoves.value = text;
-        }
+        state.selectedRange = selObj.range ? selObj.range.cloneRange() : null;
 
         let rect = null;
         if (selObj.range) {
@@ -4027,6 +4736,13 @@
         });
 
         document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' || e.key === 'Esc') {
+                if (dom.settingsModal && dom.settingsModal.style.display !== 'none') {
+                    e.preventDefault();
+                    closeSettingsModal();
+                    return;
+                }
+            }
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
             if (e.key === 'ArrowLeft') goToPage(state.currentPage - 1);
             if (e.key === 'ArrowRight') goToPage(state.currentPage + 1);
@@ -4043,8 +4759,15 @@
             dom.btnDoneSettings.addEventListener('click', closeSettingsModal);
         }
         if (dom.settingsModal) {
+            let startedOutside = false;
+            dom.settingsModal.addEventListener('pointerdown', (e) => {
+                startedOutside = !e.target.closest('.reader-modal-card');
+            });
             dom.settingsModal.addEventListener('click', (e) => {
-                if (e.target === dom.settingsModal) closeSettingsModal();
+                if (startedOutside && !e.target.closest('.reader-modal-card')) {
+                    closeSettingsModal();
+                }
+                startedOutside = false;
             });
         }
         if (dom.settingDockLeft) {
@@ -4128,6 +4851,7 @@
             }
             btn.addEventListener('pointerdown', (e) => handlePalettePiecePointerDown(e, btn.dataset.piece));
             btn.addEventListener('click', () => {
+                if (Date.now() < suppressPaletteClickUntil) return;
                 const p = btn.dataset.piece;
                 if (chessState.editorActivePiece === p) {
                     chessState.editorActivePiece = null;
@@ -4150,76 +4874,111 @@
 
         // Selection toolbar
         document.addEventListener('mouseup', handleTextSelection);
+        document.addEventListener('touchend', () => setTimeout(handleTextSelection, 60));
+
+        if (dom.selectionToolbar) {
+            dom.selectionToolbar.querySelectorAll('.selection-btn').forEach(btn => {
+                btn.addEventListener('mousedown', (e) => e.preventDefault());
+                btn.addEventListener('pointerdown', (e) => e.preventDefault());
+            });
+        }
+
+        if (dom.contentWrap) {
+            dom.contentWrap.addEventListener('click', (e) => {
+                const activeSel = window.getSelection();
+                if (activeSel && activeSel.toString().trim().length >= 2) return;
+
+                const mark = e.target.closest && e.target.closest('mark.reader-text-highlight');
+                if (mark && mark.dataset.hlId) {
+                    if (confirm('Видалити це виділення тексту?')) {
+                        removeHighlightById(mark.dataset.hlId);
+                    }
+                    return;
+                }
+
+                const pageEl = e.target.closest && e.target.closest('.reader-page-container');
+                if (pageEl) {
+                    const rectEls = pageEl.querySelectorAll('.reader-highlight-rect[data-hl-id]');
+                    for (const rectEl of rectEls) {
+                        const r = rectEl.getBoundingClientRect();
+                        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+                            if (confirm('Видалити це виділення тексту?')) {
+                                removeHighlightById(rectEl.dataset.hlId);
+                            }
+                            return;
+                        }
+                    }
+                }
+            });
+        }
+
+        if (dom.djvuMount) {
+            dom.djvuMount.addEventListener('click', (e) => {
+                const activeSel = window.getSelection();
+                if (activeSel && activeSel.toString().trim().length >= 2) return;
+                const mark = e.target.closest && e.target.closest('mark.reader-text-highlight');
+                if (mark && mark.dataset.hlId && confirm('Видалити це виділення тексту?')) {
+                    removeHighlightById(mark.dataset.hlId);
+                }
+            });
+        }
 
         dom.selBtnChess.addEventListener('click', () => {
-            if (dom.inputChessMoves) dom.inputChessMoves.value = state.selectedText;
             const moves = parseChessMovesFromText(state.selectedText);
             loadMovesToBoard(moves);
             dom.selectionToolbar.style.display = 'none';
         });
 
-        // Manual moves entry & paste
-        function handleManualMovesSubmit() {
-            const raw = dom.inputChessMoves ? dom.inputChessMoves.value.trim() : '';
-            if (!raw) return;
-            const moves = parseChessMovesFromText(raw);
-            if (moves && moves.length > 0) {
-                loadMovesToBoard(moves);
-                if (dom.inputChessMoves) dom.inputChessMoves.value = '';
-            } else {
-                showSyncToast('⚠️ Не вдалося розпізнати шахові ходи', 'warn');
-            }
-        }
-
-        async function handlePasteMovesClick() {
-            try {
-                if (navigator.clipboard && navigator.clipboard.readText) {
-                    const clipText = await navigator.clipboard.readText();
-                    if (clipText && clipText.trim()) {
-                        if (dom.inputChessMoves) dom.inputChessMoves.value = clipText.trim();
-                        handleManualMovesSubmit();
-                        return;
+        // Copy recorded moves button in move list panel
+        if (dom.btnCopyMoves) {
+            dom.btnCopyMoves.addEventListener('click', async () => {
+                const pgn = formatMoveHistoryPgn();
+                if (!pgn) {
+                    showSyncToast('⚠️ Немає ходів для копіювання', 'warn');
+                    return;
+                }
+                let copied = false;
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(pgn);
+                        copied = true;
                     }
+                } catch (_) {}
+                if (!copied) {
+                    try {
+                        const ta = document.createElement('textarea');
+                        ta.value = pgn;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        copied = document.execCommand('copy');
+                        document.body.removeChild(ta);
+                    } catch (_) {}
                 }
-            } catch (err) {
-                console.warn('Clipboard read error:', err);
-            }
-            if (dom.inputChessMoves) {
-                dom.inputChessMoves.focus();
-                showSyncToast('Вставте текст комбінацією Ctrl+V (або Cmd+V)');
-            }
-        }
-
-        if (dom.inputChessMoves) {
-            dom.inputChessMoves.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleManualMovesSubmit();
-                }
-            });
-            dom.inputChessMoves.addEventListener('paste', () => {
-                setTimeout(handleManualMovesSubmit, 60);
-            });
-        }
-
-        if (dom.btnLoadMoves) {
-            dom.btnLoadMoves.addEventListener('click', handleManualMovesSubmit);
-        }
-
-        if (dom.btnPasteMoves) {
-            dom.btnPasteMoves.addEventListener('click', handlePasteMovesClick);
-        }
-
-        if (dom.boardMovesLog) {
-            dom.boardMovesLog.addEventListener('click', () => {
-                if (chessState.moveHistory.length === 0 && dom.inputChessMoves) {
-                    dom.inputChessMoves.focus();
+                if (copied) {
+                    const origText = dom.btnCopyMoves.textContent;
+                    dom.btnCopyMoves.classList.add('copied');
+                    dom.btnCopyMoves.textContent = '✅ Скопійовано';
+                    setTimeout(() => {
+                        if (dom.btnCopyMoves) {
+                            dom.btnCopyMoves.classList.remove('copied');
+                            dom.btnCopyMoves.textContent = origText;
+                        }
+                    }, 1600);
+                    showSyncToast('📋 Ходи скопійовано в буфер обміну!');
+                } else {
+                    showSyncToast('⚠️ Не вдалося скопіювати ходи', 'warn');
                 }
             });
         }
 
         dom.selBtnHighlight.addEventListener('click', () => {
-            showSyncToast('Текст виділено!');
+            if (captureCurrentSelectionHighlight()) {
+                try { window.getSelection().removeAllRanges(); } catch (_) {}
+                state.selectedRange = null;
+                showSyncToast('🖍️ Текст виділено та збережено в книзі!');
+            }
             dom.selectionToolbar.style.display = 'none';
         });
 

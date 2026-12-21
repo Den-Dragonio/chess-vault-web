@@ -68,6 +68,11 @@
             const percentage = Math.round((current / total) * 100);
             const now = Date.now();
 
+            const idx = list.findIndex(b => String(b.id).trim() === bookId);
+            const existing = idx >= 0 ? list[idx] : null;
+            const reachedThreshold = current >= 10 || (total >= 10 && percentage >= 10);
+            const stickyCurrentlyReading = Boolean((existing && existing.inCurrentlyReading) || data.inCurrentlyReading || reachedThreshold);
+
             const record = {
                 id: bookId,
                 title: data.title || bookId,
@@ -78,14 +83,14 @@
                 currentPage: current,
                 totalPages: total,
                 percentage: percentage,
+                inCurrentlyReading: stickyCurrentlyReading,
                 updatedAt: now,
                 notesCount: data.notesCount || 0,
                 bookmarksCount: data.bookmarksCount || 0
             };
 
-            const idx = list.findIndex(b => String(b.id).trim() === bookId);
             if (idx >= 0) {
-                list[idx] = { ...list[idx], ...record };
+                list[idx] = { ...list[idx], ...record, inCurrentlyReading: stickyCurrentlyReading };
             } else {
                 list.unshift(record);
             }
@@ -136,11 +141,17 @@
         },
 
         /**
-         * Filter books that count as "Currently Reading" (currentPage >= 10)
+         * Filter books that count as "Currently Reading" (stays sticky once >= 10 pages or >= 10% reached, until manually removed)
          */
         getCurrentlyReading(uid) {
             const list = this.getAll(uid);
-            return list.filter(b => (parseInt(b.currentPage) || 0) >= 10);
+            return list.filter(b => {
+                if (b.inCurrentlyReading === true) return true;
+                const cur = parseInt(b.currentPage) || 0;
+                const tot = parseInt(b.totalPages) || 1;
+                const pct = parseInt(b.percentage) || 0;
+                return cur >= 10 || (tot >= 10 && pct >= 10);
+            });
         },
 
         /**
@@ -163,6 +174,9 @@
                         if (doc.id === '__playlists_v1__') return;
                         const d = doc.data();
                         if (d && d.isSystemPlaylistsMirror) return;
+                        const curP = parseInt(d.currentPage) || 1;
+                        const totP = parseInt(d.totalPages) || 1;
+                        const pctP = parseInt(d.percentage) || 0;
                         cloudList.push({
                             id: d.id || doc.id,
                             title: d.title || '—',
@@ -170,23 +184,27 @@
                             coverUrl: d.coverUrl || '',
                             url: d.url || '',
                             format: d.format || 'pdf',
-                            currentPage: parseInt(d.currentPage) || 1,
-                            totalPages: parseInt(d.totalPages) || 1,
-                            percentage: parseInt(d.percentage) || 0,
+                            currentPage: curP,
+                            totalPages: totP,
+                            percentage: pctP,
+                            inCurrentlyReading: Boolean(d.inCurrentlyReading || curP >= 10 || (totP >= 10 && pctP >= 10)),
                             updatedAt: d.updatedAt || Date.now(),
                             notesCount: d.notesCount || 0,
                             bookmarksCount: d.bookmarksCount || 0
                         });
                     });
 
-                    // Merge with local storage (favor higher updatedAt)
+                    // Merge with local storage (favor higher updatedAt, preserve sticky inCurrentlyReading)
                     const localList = loadLocal(uid);
                     const mergedMap = new Map();
                     localList.forEach(b => mergedMap.set(b.id, b));
                     cloudList.forEach(b => {
                         const existing = mergedMap.get(b.id);
+                        const keepSticky = Boolean((existing && existing.inCurrentlyReading) || b.inCurrentlyReading);
                         if (!existing || (b.updatedAt || 0) >= (existing.updatedAt || 0)) {
-                            mergedMap.set(b.id, b);
+                            mergedMap.set(b.id, { ...b, inCurrentlyReading: keepSticky });
+                        } else if (keepSticky && !existing.inCurrentlyReading) {
+                            mergedMap.set(b.id, { ...existing, inCurrentlyReading: true });
                         }
                     });
 

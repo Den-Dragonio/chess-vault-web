@@ -1171,7 +1171,7 @@ async function onDownloadClick(btn) {
                 format: btn.dataset.format || '',
                 inArchive: '0'
             });
-            window.open(`reader.html?${p.toString()}`, '_blank');
+            window.location.href = `reader.html?${p.toString()}`;
         });
         return;
     }
@@ -1419,7 +1419,7 @@ function onReadOnlineClick(book) {
     });
 
 
-    window.open(`reader.html?${params.toString()}`, '_blank');
+    window.location.href = `reader.html?${params.toString()}`;
 }
 
 window.onDownloadClick = onDownloadClick;

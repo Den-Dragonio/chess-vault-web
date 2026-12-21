@@ -16,15 +16,19 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Chess Vault">
     <meta name="theme-color" content="#ffffff">
-    <link rel="stylesheet" href="style.css">
+    <script src="dark-mode-init.js?v=2" blocking="render"></script>
+    <script src="i18n.js?v=16" blocking="render"></script>
+    <link rel="stylesheet" href="transitions.css?v=1">
+    <link rel="stylesheet" href="style.css?v=7">
     <link rel="stylesheet" href="book-modal.css?v=9">
     <link rel="stylesheet" href="playlists.css?v=7">
     <link rel="stylesheet" href="champions.css?v=10">
     <link rel="stylesheet" href="authors-profile.css?v=2">
+    <link rel="expect" href="#profile-top-row" blocking="render">
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
-    <script src="dark-mode-init.js"></script>
     <script src="analytics.js?v=1"></script>
-    <script src="i18n.js?v=15"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -140,6 +144,7 @@
         }
 
         @media (prefers-color-scheme: dark) {
+
             html:not(.light) .profile-card,
             html:not(.light) .history-card,
             html:not(.light) .reading-card,
@@ -933,8 +938,15 @@
         }
 
         @keyframes modalFadeIn {
-            from { opacity: 0; transform: scale(0.95) translateY(10px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
         }
 
         .modal-close {
@@ -1039,7 +1051,9 @@
         }
 
         @media (max-width: 768px) {
-            html, body {
+
+            html,
+            body {
                 scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
             }
 
@@ -1295,16 +1309,23 @@
 <body>
     <div id="toast-container"></div>
 
-    <header class="main-header">
+    <header class="main-header" id="main-header">
         <nav class="nav-menu">
             <button class="hamburger" onclick="this.closest('nav').classList.toggle('open')">☰</button>
-            <a href="index.html" class="nav-tab"><span class="nav-icon">🏠</span><span class="nav-text" data-i18n="nav_home">Головна</span></a>
-            <a href="library.html" class="nav-tab"><span class="nav-icon">📚</span><span class="nav-text" data-i18n="nav_library">Бібліотека</span></a>
-            <a href="profile.html" id="nav-my-account" class="nav-tab active-link"><span class="nav-icon">👤</span><span class="nav-text" data-i18n="nav_my_account">Мій Аккаунт</span></a>
-            <a href="admin.html" id="nav-admin-link" class="nav-tab nav-admin-tab" style="display:none; color: #f59e0b; font-weight: 700;"><span class="nav-icon">👑</span><span class="nav-text" data-i18n="nav_admin_panel">Адмін-панель</span></a>
+            <a href="index.html" class="nav-tab"><span class="nav-icon">🏠</span><span class="nav-text"
+                    data-i18n="nav_home">Головна</span></a>
+            <a href="library.html" class="nav-tab"><span class="nav-icon">📚</span><span class="nav-text"
+                    data-i18n="nav_library">Бібліотека</span></a>
+            <a href="profile.html" id="nav-my-account" class="nav-tab active-link"><span class="nav-icon">👤</span><span
+                    class="nav-text" data-i18n="nav_my_account">Мій Аккаунт</span></a>
+            <a href="admin.html" id="nav-admin-link" class="nav-tab nav-admin-tab"
+                style="display:none; color: #f59e0b; font-weight: 700;"><span class="nav-icon">👑</span><span
+                    class="nav-text" data-i18n="nav_admin_panel">Адмін-панель</span></a>
             <div class="dropdown nav-tab auth-tab-wrap logged-in">
                 <a class="dropbtn" id="acc-btn">
-                    <span class="nav-text nav-text-desktop">Аккаунт</span>
+                    <span class="nav-icon">🔑</span>
+                    <span class="nav-text nav-text-desktop" data-i18n="nav_account">Аккаунт</span>
+                    <span class="nav-text nav-text-mobile" data-i18n="nav_login">Вхід</span>
                     <span class="nav-arrow"> ▾</span>
                 </a>
                 <div class="dropdown-content" id="acc-dropdown">
@@ -1313,11 +1334,12 @@
             </div>
         </nav>
     </header>
+    <script>if (window.applyHeaderAuthHintSync) window.applyHeaderAuthHintSync();</script>
 
     <div id="bg-grid-container"></div>
 
     <div class="profile-wrapper">
-        <div class="profile-top-row">
+        <div class="profile-top-row" id="profile-top-row">
             <!-- Ліва картка -->
             <div class="profile-card">
                 <div class="profile-avatar" id="profile-avatar">♟</div>
@@ -1338,15 +1360,18 @@
                 </div>
 
                 <hr class="profile-divider">
-                <button class="settings-profile-btn" id="settings-profile-btn" data-i18n="profile_btn_settings">⚙️ Налаштування</button>
-                <button class="logout-profile-btn" id="logout-profile-btn" data-i18n="profile_btn_logout">🚪 Вийти</button>
+                <button class="settings-profile-btn" id="settings-profile-btn" data-i18n="profile_btn_settings">⚙️
+                    Налаштування</button>
+                <button class="logout-profile-btn" id="logout-profile-btn" data-i18n="profile_btn_logout">🚪
+                    Вийти</button>
             </div>
 
             <!-- Права картка: «Зараз читаю» (книги з прогресом >= 10 стор.) -->
             <div class="reading-card" id="reading-card">
                 <div class="reading-card-header">
                     <div>
-                        <h2 class="reading-card-title" data-i18n="profile_reading_title" style="margin: 0 0 4px; font-size: 1.4rem;">📖 Зараз читаю</h2>
+                        <h2 class="reading-card-title" data-i18n="profile_reading_title"
+                            style="margin: 0 0 4px; font-size: 1.4rem;">📖 Зараз читаю</h2>
                     </div>
                     <span class="reading-count-badge" id="reading-count-badge">0</span>
                 </div>
@@ -1373,10 +1398,13 @@
             <!-- 1. ЗМІНА ЛОГІНУ / ІМЕНІ -->
             <div class="settings-section">
                 <label class="settings-label" data-i18n="settings_username_section">👤 Зміна логіну / імені</label>
-                <p class="settings-hint" data-i18n="settings_username_hint">До 14 символів. Виключно англійські літери (a-z, A-Z). Логін має бути унікальним.</p>
+                <p class="settings-hint" data-i18n="settings_username_hint">До 14 символів. Виключно англійські літери
+                    (a-z, A-Z). Логін має бути унікальним.</p>
                 <div class="settings-input-group">
-                    <input type="text" id="set-username" class="settings-input" placeholder="Новий логін" data-i18n-placeholder="settings_username_ph" maxlength="14">
-                    <button type="button" id="btn-save-username" class="settings-action-btn" data-i18n="settings_btn_update">Оновити</button>
+                    <input type="text" id="set-username" class="settings-input" placeholder="Новий логін"
+                        data-i18n-placeholder="settings_username_ph" maxlength="14">
+                    <button type="button" id="btn-save-username" class="settings-action-btn"
+                        data-i18n="settings_btn_update">Оновити</button>
                 </div>
             </div>
 
@@ -1386,9 +1414,12 @@
             <div class="settings-section">
                 <label class="settings-label" data-i18n="settings_password_section">🔒 Зміна пароля</label>
                 <div class="settings-input-row">
-                    <input type="password" id="set-old-password" class="settings-input" placeholder="Поточний пароль" data-i18n-placeholder="settings_old_pass_ph" autocomplete="current-password">
-                    <input type="password" id="set-new-password" class="settings-input" placeholder="Новий пароль" data-i18n-placeholder="settings_new_pass_ph" autocomplete="new-password">
-                    <button type="button" id="btn-save-password" class="settings-action-btn" data-i18n="settings_btn_save_pass">Зберегти</button>
+                    <input type="password" id="set-old-password" class="settings-input" placeholder="Поточний пароль"
+                        data-i18n-placeholder="settings_old_pass_ph" autocomplete="current-password">
+                    <input type="password" id="set-new-password" class="settings-input" placeholder="Новий пароль"
+                        data-i18n-placeholder="settings_new_pass_ph" autocomplete="new-password">
+                    <button type="button" id="btn-save-password" class="settings-action-btn"
+                        data-i18n="settings_btn_save_pass">Зберегти</button>
                 </div>
             </div>
 
@@ -1398,9 +1429,12 @@
             <div class="settings-section">
                 <label class="settings-label" data-i18n="settings_theme_section">🎨 Тема оформлення</label>
                 <div class="theme-switcher-group">
-                    <button type="button" class="theme-opt-btn" data-theme="light" id="theme-btn-light">☀️ <span data-i18n="settings_theme_light">Світла</span></button>
-                    <button type="button" class="theme-opt-btn" data-theme="dark" id="theme-btn-dark">🌙 <span data-i18n="settings_theme_dark">Темна</span></button>
-                    <button type="button" class="theme-opt-btn" data-theme="system" id="theme-btn-system">💻 <span data-i18n="settings_theme_system">Системна</span></button>
+                    <button type="button" class="theme-opt-btn" data-theme="light" id="theme-btn-light">☀️ <span
+                            data-i18n="settings_theme_light">Світла</span></button>
+                    <button type="button" class="theme-opt-btn" data-theme="dark" id="theme-btn-dark">🌙 <span
+                            data-i18n="settings_theme_dark">Темна</span></button>
+                    <button type="button" class="theme-opt-btn" data-theme="system" id="theme-btn-system">💻 <span
+                            data-i18n="settings_theme_system">Системна</span></button>
                 </div>
             </div>
 
@@ -1410,8 +1444,10 @@
             <div class="settings-section">
                 <label class="settings-label" data-i18n="settings_language_section">🌐 Мова інтерфейсу</label>
                 <div class="theme-switcher-group language-switcher-group">
-                    <button type="button" class="theme-opt-btn lang-opt-btn" data-lang="en" id="lang-btn-en">🇬🇧 English</button>
-                    <button type="button" class="theme-opt-btn lang-opt-btn" data-lang="uk" id="lang-btn-uk">🇺🇦 Українська</button>
+                    <button type="button" class="theme-opt-btn lang-opt-btn" data-lang="en" id="lang-btn-en">🇬🇧
+                        English</button>
+                    <button type="button" class="theme-opt-btn lang-opt-btn" data-lang="uk" id="lang-btn-uk">🇺🇦
+                        Українська</button>
                 </div>
             </div>
 
@@ -1421,8 +1457,12 @@
             <div class="settings-section">
                 <label class="settings-label" data-i18n="settings_date_format_section">📅 Формат дати</label>
                 <div class="theme-switcher-group date-switcher-group">
-                    <button type="button" class="theme-opt-btn date-opt-btn active" data-date-fmt="DD/MM/YYYY" id="date-fmt-btn-dd">📅 <span data-i18n="settings_date_format_ddmmyyyy">ДД/ММ/РРРР</span></button>
-                    <button type="button" class="theme-opt-btn date-opt-btn" data-date-fmt="MM/DD/YYYY" id="date-fmt-btn-mm">📅 <span data-i18n="settings_date_format_mmddyyyy">ММ/ДД/РРРР</span></button>
+                    <button type="button" class="theme-opt-btn date-opt-btn active" data-date-fmt="DD/MM/YYYY"
+                        id="date-fmt-btn-dd">📅 <span
+                            data-i18n="settings_date_format_ddmmyyyy">ДД/ММ/РРРР</span></button>
+                    <button type="button" class="theme-opt-btn date-opt-btn" data-date-fmt="MM/DD/YYYY"
+                        id="date-fmt-btn-mm">📅 <span
+                            data-i18n="settings_date_format_mmddyyyy">ММ/ДД/РРРР</span></button>
                 </div>
             </div>
 
@@ -1430,8 +1470,10 @@
 
             <!-- 6. ВИДАЛЕННЯ АККАУНТУ -->
             <div class="settings-section">
-                <label class="settings-label danger-label" data-i18n="settings_delete_section">⚠️ Видалення аккаунту</label>
-                <button type="button" id="btn-delete-account" class="settings-delete-btn" data-i18n="settings_btn_delete">🗑️ Видалити аккаунт</button>
+                <label class="settings-label danger-label" data-i18n="settings_delete_section">⚠️ Видалення
+                    аккаунту</label>
+                <button type="button" id="btn-delete-account" class="settings-delete-btn"
+                    data-i18n="settings_btn_delete">🗑️ Видалити аккаунт</button>
             </div>
         </div>
     </div>
@@ -1451,13 +1493,16 @@
     <script src="champions.js?v=19"></script>
     <script src="authors-profile.js?v=2"></script>
     <script src="books-cache.js?v=10"></script>
-    <script src="reading-progress.js?v=2"></script>
+    <script src="reading-progress.js?v=3"></script>
     <script src="playlists.js?v=9"></script>
-    <script src="book-modal.js?v=18"></script>
+    <script src="book-modal.js?v=19"></script>
     <script>
+        if (window.i18n && window.i18n.translatePage) {
+            try { window.i18n.translatePage(); } catch (_) { }
+        }
         // Ініціалізація плейлистів миттєво
         if (typeof plRenderProfileSection === 'function') {
-            try { plRenderProfileSection(); } catch (_) {}
+            try { plRenderProfileSection(); } catch (_) { }
         }
 
         // Фон
@@ -1488,7 +1533,7 @@
         function fmt(ts) {
             if (!ts) return '—';
             const d = ts.toDate ? ts.toDate() : new Date(ts);
-            return window.formatAppDate ? window.formatAppDate(d) : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth()+1).padStart(2, '0')}/${d.getFullYear()}`;
+            return window.formatAppDate ? window.formatAppDate(d) : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
         }
 
         function showSettingsAlert(msg, isSuccess = false) {
@@ -1535,7 +1580,7 @@
                         db.collection('user_preferences').doc(user.uid).set({
                             theme: t,
                             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                        }, { merge: true }).catch(() => {});
+                        }, { merge: true }).catch(() => { });
                     }
                     const themeText = btn.textContent.trim();
                     const msg = (window.i18n ? window.i18n.t('settings_saved_theme', { theme: themeText }) : `Тему переключено на: ${themeText}`);
@@ -1683,7 +1728,7 @@
                 // Видаляємо старий запис якщо був
                 try {
                     await db.collection('usernames').doc(curName.toLowerCase().replace(/\s+/g, '_')).delete();
-                } catch (_) {}
+                } catch (_) { }
 
                 document.getElementById('profile-name').textContent = newName;
                 document.getElementById('profile-avatar').textContent = newName.charAt(0).toUpperCase();
@@ -1693,6 +1738,9 @@
                         <span class="nav-text nav-text-desktop">👤 ${newName}</span>
                         <span class="nav-arrow"> ▾</span>
                     `;
+                }
+                if (window.setAuthHint && auth.currentUser) {
+                    window.setAuthHint(auth.currentUser, window.isChessAdmin && window.isChessAdmin(auth.currentUser));
                 }
                 showSettingsAlert(`🎉 Логін успішно оновлено на: ${newName}`, true);
             } catch (err) {
@@ -1756,13 +1804,13 @@
                 const curName = user.displayName || user.email.split('@')[0];
                 try {
                     await db.collection('usernames').doc(curName.toLowerCase().replace(/\s+/g, '_')).delete();
-                } catch (_) {}
+                } catch (_) { }
                 try {
                     await db.collection('users').doc(user.uid).delete();
-                } catch (_) {}
+                } catch (_) { }
                 try {
                     await db.collection('user_preferences').doc(user.uid).delete();
-                } catch (_) {}
+                } catch (_) { }
 
                 await user.delete();
                 alert('Ваш аккаунт успішно видалено.');
@@ -1848,7 +1896,7 @@
                 const created = user.metadata.creationTime;
                 if (created) {
                     const d = new Date(created);
-                    const dateStr = window.formatAppDate ? window.formatAppDate(d) : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth()+1).padStart(2, '0')}/${d.getFullYear()}`;
+                    const dateStr = window.formatAppDate ? window.formatAppDate(d) : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
                     document.getElementById('profile-reg-date').textContent = (window.i18n ? window.i18n.t('profile_reg_date', { date: dateStr }) : `Зареєстровано: ${dateStr}`);
                 }
             }
@@ -1873,87 +1921,87 @@
             document.getElementById('logout-profile-btn').onclick = async () => { await auth.signOut(); window.location.href = 'index.html'; };
             document.getElementById('logout-btn').onclick = async (e) => { e.preventDefault(); await auth.signOut(); window.location.href = 'index.html'; };
 
-        function esc(str) {
-            if (!str) return '';
-            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        }
-
-        function showToast(msg, type = 'ok') {
-            const tc = document.getElementById('toast-container');
-            if (!tc) return;
-            const t = document.createElement('div');
-            t.className = 'toast';
-            if (type === 'warn') t.classList.add('toast-warn');
-            t.textContent = msg;
-            tc.appendChild(t);
-            setTimeout(() => {
-                t.classList.add('toast-out');
-                setTimeout(() => t.remove(), 400);
-            }, 3000);
-        }
-
-        function openBookModalFromData(bookData) {
-            const rawUrl = bookData.url || '';
-            let filename = bookData.id || (rawUrl ? decodeURIComponent(rawUrl.split('/').pop()) : '');
-            let title = bookData.title || '';
-            let author = bookData.author || '';
-
-            if (!filename) {
-                filename = `${author || 'книга'} - ${title || 'твір'}.pdf`;
+            function esc(str) {
+                if (!str) return '';
+                return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             }
-            filename = filename.normalize('NFC');
 
-            const cachedBook = (typeof window.findCachedBook === 'function')
-                ? window.findCachedBook(filename, title)
-                : (window.CHESS_BOOKS_CACHE && window.CHESS_BOOKS_CACHE.find(b => 
-                    b && b.id && (
-                        b.id === filename || 
-                        b.id.toLowerCase() === filename.toLowerCase() ||
-                        (b.id.normalize && b.id.normalize('NFC').toLowerCase() === filename.toLowerCase())
-                    )
-                ));
+            function showToast(msg, type = 'ok') {
+                const tc = document.getElementById('toast-container');
+                if (!tc) return;
+                const t = document.createElement('div');
+                t.className = 'toast';
+                if (type === 'warn') t.classList.add('toast-warn');
+                t.textContent = msg;
+                tc.appendChild(t);
+                setTimeout(() => {
+                    t.classList.add('toast-out');
+                    setTimeout(() => t.remove(), 400);
+                }, 3000);
+            }
 
-            const canonicalId = cachedBook ? (cachedBook.id.normalize ? cachedBook.id.normalize('NFC') : cachedBook.id) : filename;
+            function openBookModalFromData(bookData) {
+                const rawUrl = bookData.url || '';
+                let filename = bookData.id || (rawUrl ? decodeURIComponent(rawUrl.split('/').pop()) : '');
+                let title = bookData.title || '';
+                let author = bookData.author || '';
 
-            if (!author || author === '—') {
-                if (cachedBook && cachedBook.author) {
-                    author = cachedBook.author;
-                } else {
-                    const parts = canonicalId.replace(/\.[^/.]+$/, '').split(/\s*-\s*/);
-                    if (parts.length > 1) {
-                        author = parts[0].trim();
-                        title = title || parts.slice(1).join(' - ').trim();
+                if (!filename) {
+                    filename = `${author || 'книга'} - ${title || 'твір'}.pdf`;
+                }
+                filename = filename.normalize('NFC');
+
+                const cachedBook = (typeof window.findCachedBook === 'function')
+                    ? window.findCachedBook(filename, title)
+                    : (window.CHESS_BOOKS_CACHE && window.CHESS_BOOKS_CACHE.find(b =>
+                        b && b.id && (
+                            b.id === filename ||
+                            b.id.toLowerCase() === filename.toLowerCase() ||
+                            (b.id.normalize && b.id.normalize('NFC').toLowerCase() === filename.toLowerCase())
+                        )
+                    ));
+
+                const canonicalId = cachedBook ? (cachedBook.id.normalize ? cachedBook.id.normalize('NFC') : cachedBook.id) : filename;
+
+                if (!author || author === '—') {
+                    if (cachedBook && cachedBook.author) {
+                        author = cachedBook.author;
+                    } else {
+                        const parts = canonicalId.replace(/\.[^/.]+$/, '').split(/\s*-\s*/);
+                        if (parts.length > 1) {
+                            author = parts[0].trim();
+                            title = title || parts.slice(1).join(' - ').trim();
+                        }
                     }
                 }
+
+                const format = (cachedBook && cachedBook.format) ? cachedBook.format : (bookData.format || canonicalId.split('.').pop().toLowerCase() || 'pdf');
+                const pages = (cachedBook && cachedBook.pages)
+                    || bookData.pages
+                    || (window.CHESS_PAGE_COUNTS && (window.CHESS_PAGE_COUNTS[canonicalId] || window.CHESS_PAGE_COUNTS[canonicalId.toLowerCase()]))
+                    || (window.CHESS_DESCRIPTIONS && (window.CHESS_DESCRIPTIONS[canonicalId]?.pages || window.CHESS_DESCRIPTIONS[canonicalId.toLowerCase()]?.pages))
+                    || null;
+
+                const hasCacheLoaded = Array.isArray(window.CHESS_BOOKS_CACHE) && window.CHESS_BOOKS_CACHE.length > 0;
+                const inArchive = cachedBook ? (cachedBook.inArchive !== false) : (!hasCacheLoaded && bookData.inArchive !== false);
+                const bookObj = {
+                    id: canonicalId,
+                    title: (cachedBook && cachedBook.title) ? cachedBook.title : (title || canonicalId.replace(/\.[^/.]+$/, '')),
+                    author: author || '—',
+                    year: (cachedBook && cachedBook.year && cachedBook.year !== '---') ? cachedBook.year : (bookData.year || '---'),
+                    pages: pages,
+                    format: format,
+                    sizeDisplay: (cachedBook && cachedBook.sizeDisplay) ? cachedBook.sizeDisplay : (bookData.sizeDisplay || '—'),
+                    inArchive: inArchive,
+                    url: (cachedBook && cachedBook.url) || (inArchive ? (rawUrl || `https://archive.org/download/1971_20260223/${encodeURIComponent(canonicalId)}`) : '')
+                };
+
+                if (typeof openBookModal === 'function') {
+                    openBookModal(bookObj);
+                } else {
+                    console.error('openBookModal is not defined');
+                }
             }
-
-            const format = (cachedBook && cachedBook.format) ? cachedBook.format : (bookData.format || canonicalId.split('.').pop().toLowerCase() || 'pdf');
-            const pages = (cachedBook && cachedBook.pages)
-                || bookData.pages
-                || (window.CHESS_PAGE_COUNTS && (window.CHESS_PAGE_COUNTS[canonicalId] || window.CHESS_PAGE_COUNTS[canonicalId.toLowerCase()]))
-                || (window.CHESS_DESCRIPTIONS && (window.CHESS_DESCRIPTIONS[canonicalId]?.pages || window.CHESS_DESCRIPTIONS[canonicalId.toLowerCase()]?.pages))
-                || null;
-
-            const hasCacheLoaded = Array.isArray(window.CHESS_BOOKS_CACHE) && window.CHESS_BOOKS_CACHE.length > 0;
-            const inArchive = cachedBook ? (cachedBook.inArchive !== false) : (!hasCacheLoaded && bookData.inArchive !== false);
-            const bookObj = {
-                id: canonicalId,
-                title: (cachedBook && cachedBook.title) ? cachedBook.title : (title || canonicalId.replace(/\.[^/.]+$/, '')),
-                author: author || '—',
-                year: (cachedBook && cachedBook.year && cachedBook.year !== '---') ? cachedBook.year : (bookData.year || '---'),
-                pages: pages,
-                format: format,
-                sizeDisplay: (cachedBook && cachedBook.sizeDisplay) ? cachedBook.sizeDisplay : (bookData.sizeDisplay || '—'),
-                inArchive: inArchive,
-                url: (cachedBook && cachedBook.url) || (inArchive ? (rawUrl || `https://archive.org/download/1971_20260223/${encodeURIComponent(canonicalId)}`) : '')
-            };
-
-            if (typeof openBookModal === 'function') {
-                openBookModal(bookObj);
-            } else {
-                console.error('openBookModal is not defined');
-            }
-        }
 
             // Завантаження історії для синхронізації плейлиста "Завантажені"
             let cachedUniqueList = [];
@@ -2093,7 +2141,7 @@
                                     <span class="reading-item-pages">${curP} / ${totP} ${pageWord} • ${percent}%</span>
                                     <div style="display: flex; align-items: center; gap: 8px;">
                                         <button type="button" class="reading-item-btn-remove" data-id="${esc(item.id)}" title="${isEn ? 'Remove from Currently Reading' : 'Видалити з Зараз читаю'}">✕</button>
-                                        <a href="${readerUrl}" target="_blank" rel="noopener" class="reading-item-btn-continue">▶ ${esc(continueBtnText)}</a>
+                                        <a href="${readerUrl}" class="reading-item-btn-continue">▶ ${esc(continueBtnText)}</a>
                                     </div>
                                 </div>
                             </div>
@@ -2139,7 +2187,7 @@
                 renderReadingCard(user.uid);
                 window.ReadingProgress.syncFromFirestore(user.uid).then(() => {
                     renderReadingCard(user.uid);
-                }).catch(() => {});
+                }).catch(() => { });
             }
 
             window.addEventListener('chessVaultReadingProgressUpdated', () => {
