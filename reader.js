@@ -4296,12 +4296,22 @@
         if (!splitter || !dom.workspace) return;
 
         const MIN_PANE = 260;
+        const DEFAULT_DOCK_W = 380;
+        const DEFAULT_SNAP_RADIUS = 16;
         const HIDE_THRESHOLD = 135;
         const SPLITTER_W = 10;
+        const splitterHandle = splitter.querySelector('.reader-splitter-handle');
+        if (splitterHandle && !splitterHandle.getAttribute('data-snap-label')) {
+            splitterHandle.setAttribute('data-snap-label', '380 px • стандарт');
+        }
 
         const notifyLayoutChange = () => {
             try { updateBoardArrows(); } catch (_) {}
             try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+        };
+
+        const setSnapState = (snapped) => {
+            splitter.classList.toggle('is-snapped-default', Boolean(snapped));
         };
 
         const resizeToClientX = (clientX) => {
@@ -4312,11 +4322,13 @@
             const rawViewportW = isDockVisuallyLeft ? (wsRect.right - clientX - SPLITTER_W) : (clientX - wsRect.left - SPLITTER_W);
 
             if (rawDockW < HIDE_THRESHOLD) {
+                setSnapState(false);
                 applyViewportHidden(false);
                 applyDockCollapsed(true);
                 return;
             }
             if (rawViewportW < HIDE_THRESHOLD) {
+                setSnapState(false);
                 applyDockCollapsed(false);
                 applyViewportHidden(true);
                 return;
@@ -4324,7 +4336,11 @@
 
             if (state.isDockCollapsed) applyDockCollapsed(false);
             if (state.isViewportHidden) applyViewportHidden(false);
-            applyDockWidth(rawDockW, true);
+
+            const isNearDefault = Math.abs(rawDockW - DEFAULT_DOCK_W) <= DEFAULT_SNAP_RADIUS;
+            const targetW = isNearDefault ? DEFAULT_DOCK_W : rawDockW;
+            setSnapState(isNearDefault);
+            applyDockWidth(targetW, true);
         };
 
         let dragging = false;
@@ -4352,7 +4368,7 @@
                 try { splitter.releasePointerCapture(activePointerId); } catch (_) {}
                 activePointerId = null;
             }
-            splitter.classList.remove('is-dragging');
+            splitter.classList.remove('is-dragging', 'is-snapped-default');
             document.body.classList.remove('is-resizing-split');
             notifyLayoutChange();
         };
@@ -4380,9 +4396,13 @@
             }
             const step = 28;
             const delta = e.key === 'ArrowRight' ? (isDockVisuallyLeft ? step : -step) : (isDockVisuallyLeft ? -step : step);
+            let nextW = (state.dockWidth || DEFAULT_DOCK_W) + delta;
+            if (Math.abs(nextW - DEFAULT_DOCK_W) <= DEFAULT_SNAP_RADIUS) {
+                nextW = DEFAULT_DOCK_W;
+            }
             applyDockCollapsed(false);
             applyViewportHidden(false);
-            applyDockWidth((state.dockWidth || 380) + delta, true);
+            applyDockWidth(nextW, true);
             notifyLayoutChange();
         });
 

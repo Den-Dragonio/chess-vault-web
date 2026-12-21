@@ -781,6 +781,42 @@ mark.reader-text-highlight:hover {
     background: var(--reader-accent);
 }
 
+.reader-splitter.is-snapped-default::before {
+    width: 3px;
+    background: var(--reader-accent);
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.55);
+}
+
+.reader-splitter.is-snapped-default .reader-splitter-handle {
+    transform: scale(1.26, 1.12);
+    border-color: var(--reader-accent);
+    background: rgba(212, 175, 55, 0.22);
+    box-shadow: 0 0 16px rgba(212, 175, 55, 0.6);
+}
+
+.reader-splitter.is-snapped-default .reader-splitter-handle::after {
+    content: attr(data-snap-label);
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(18, 20, 28, 0.92);
+    color: var(--reader-accent);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.reader-workspace.dock-left .reader-splitter.is-snapped-default .reader-splitter-handle::after {
+    left: auto;
+    right: 16px;
+}
+
 body.is-resizing-split {
     cursor: col-resize !important;
     user-select: none !important;
